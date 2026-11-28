@@ -414,8 +414,8 @@ html[data-app=light] .splash.gate:before{background:linear-gradient(180deg,rgba(
 .splash.gate .gbtn{box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
 
 /* MUDARRAJ: ظهور الاسم بتوهج ناعم بعد دورة المدار */
-.lgword{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;filter:blur(6px) brightness(1.6);transform:translateY(4px);transition:opacity .55s ease,filter .9s ease,transform .55s ease}
-.lgword.on{opacity:1;filter:blur(0) brightness(1) drop-shadow(0 0 14px rgba(80,170,255,.55));transform:none}
+.lgword{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transform:translateY(5px) scale(.97);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1);border-radius:24%}
+.lgword.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.lgword{transition:none}}
 </style>
 </head>
@@ -1681,6 +1681,7 @@ function render(keepFocus) {
   document.documentElement.lang = ar() ? 'ar' : 'en'; document.documentElement.dir = ar() ? 'rtl' : 'ltr';
   document.title = 'MUDARRAJ';
   applyClubTheme(); CN = 0; document.documentElement.dataset.style = S.style || 'c';
+  if (!S.acct || S.acct.needName) { const st = document.documentElement.style; ['--acc', '--glow'].forEach(k => st.removeProperty(k)); }  /* صفحة الدخول دائمًا بهوية MUDARRAJ */
   const f = keepFocus && document.activeElement && document.activeElement.id, pos = f ? document.activeElement.selectionStart : 0;
   app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : S.acct.needName ? nameGate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : view.name === 'press' ? pressPage() : home();
   if (f) { const el = document.getElementById(f); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { } } }
