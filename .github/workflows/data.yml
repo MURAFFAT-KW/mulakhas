@@ -83,6 +83,7 @@ jobs:
                       for m in r.get('matches', []):
                           s = slim(m); p = prev.get(s['id'])
                           # football-data المجاني يتأخر؛ إذا عندنا حالة أحدث من المصدر المباشر نخليها لين يلحق
+                          if p and p.get('ev'): s['ev'] = p['ev']
                           if p and p.get('src') == 'live' and RANK.get(p['status'], 0) > RANK.get(s['status'], 0) and s['status'] not in ('FINISHED', 'AWARDED'):
                               for k in ('status', 'minute', 'score', 'src'): s[k] = p.get(k)
                           new.append(s)
@@ -113,8 +114,34 @@ jobs:
                       if m['status'] not in ('FINISHED', 'AWARDED', 'POSTPONED', 'CANCELLED') and k - 15 * 60000 <= now <= k + 200 * 60000:
                           out.setdefault(c, []).append(m)
               return out
-          def live_merge(comps):
+          NAMES = load('data/names.json', {})
+          def ar_name(n):
+              if not n: return ''
+              if n not in NAMES:
+                  try:
+                      j = jget('https://translate.googleapis.com/translate_a/single?' + urllib.parse.urlencode({'client': 'gtx', 'sl': 'en', 'tl': 'ar', 'dt': 't', 'q': n}))
+                      NAMES[n] = ''.join(x[0] for x in j[0] if x and x[0]).strip(); time.sleep(0.3)
+                  except Exception as e: print('name', e); return ''
+              return NAMES[n]
+          def events_of(cp, hid):
+              out = []
+              for d in cp.get('details') or []:
+                  ty = ((d.get('type') or {}).get('text') or '').lower()
+                  k = 'r' if d.get('redCard') or 'red card' in ty else 'y' if d.get('yellowCard') or 'yellow card' in ty else 'og' if d.get('ownGoal') or 'own goal' in ty else 'p' if d.get('scoringPlay') and (d.get('penaltyKick') or 'penalty' in ty) else 'g' if d.get('scoringPlay') or 'goal' in ty else None
+                  if not k: continue
+                  ath = d.get('athletesInvolved') or []
+                  pn = ath[0].get('displayName') if ath else ''
+                  mi = (d.get('clock') or {}).get('displayValue') or ''
+                  out.append({'k': k, 'm': mi.strip(), 's': 'h' if str((d.get('team') or {}).get('id')) == str(hid) else 'a', 'p': pn, 'pa': ar_name(pn)})
+              return out
+          def live_merge(comps, backfill=False):
               now = int(time.time() * 1000); act = active(comps, now); changed = finished = False
+              if backfill:  # المباريات اللي خلصت آخر ٤ أيام وما عندها تفاصيل (الأهداف والبطاقات)
+                  for c, e in comps.items():
+                      for m in e.get('matches') or []:
+                          k = ms(m['utcDate'])
+                          if m['status'] in ('FINISHED', 'AWARDED') and 'ev' not in m and now - 4 * 864e5 < k < now:
+                              act.setdefault(c, []).append(m)
               for c, lst in act.items():
                   if c not in ESPN: continue
                   days = sorted({dt.datetime.utcfromtimestamp(ms(m['utcDate']) / 1000).strftime('%Y%m%d') for m in lst})
@@ -142,6 +169,8 @@ jobs:
                               else: break
                               upd['score'] = {'fullTime': {'home': int(h.get('score') or 0), 'away': int(a.get('score') or 0)}}
                               upd['src'] = 'live'
+                              upd['ev'] = events_of(cp, h['team'].get('id'))
+                              if m['status'] in ('FINISHED', 'AWARDED') and backfill: upd = {'ev': upd['ev']}
                               if any(m.get(x) != v for x, v in upd.items()): m.update(upd); changed = True
                               break
                           except Exception as x: print('match', x)
@@ -416,7 +445,8 @@ jobs:
           # ---------- التشغيل: تحديث كامل، وبعدها متابعة المباريات الجارية كل ٣ دقائق ----------
           old = load('data/fd.json', {})
           comps = fetch_fd(old) if TOK else json.loads(json.dumps(old.get('comps', {})))
-          live_merge(comps)
+          live_merge(comps, True)
+          dump('data/names.json', NAMES)
           if comps != old.get('comps'): dump('data/fd.json', {'at': int(time.time() * 1000), 'comps': comps})
           nw = load('data/news.json', {})
           if 'items' not in nw or time.time() * 1000 - nw.get('at', 0) > 55 * 60000:
@@ -429,7 +459,7 @@ jobs:
               time.sleep(150)
               ch, fin, _ = live_merge(comps)
               if ch:
-                  dump('data/fd.json', {'at': int(time.time() * 1000), 'comps': comps})
+                  dump('data/fd.json', {'at': int(time.time() * 1000), 'comps': comps}); dump('data/names.json', NAMES)
                   if fin: score(comps)
                   push('live scores')
           PY
