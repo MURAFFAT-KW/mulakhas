@@ -379,6 +379,23 @@ a.panel.news.nlink{flex-direction:column;gap:6px}
 .lsub{color:var(--mute);font-size:12px;text-align:center;max-width:120px}
 .val{text-align:end;font-family:'Readex Pro',sans-serif;white-space:normal;max-width:110px}.val small{font-size:11px;font-weight:500;opacity:.8}
 .news .src a{color:var(--ink);text-decoration:none;font-weight:600}.news .src .jr{text-decoration:underline}.rum .pill{display:inline-flex}
+
+/* v19: تفاصيل المباراة */
+#msheet{position:fixed;inset:0;z-index:80}
+#msheet .psh{max-height:86vh;overflow:auto}
+.me-top{margin:8px 0 6px}.me-top .crest{width:54px;height:54px}
+.me-h{font:600 14px "Readex Pro",sans-serif;color:var(--mute);margin:14px 2px 6px}
+ol.me{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.me li{display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;background:var(--card2,rgba(255,255,255,.04));border:1px solid var(--edge)}
+.me-m{text-align:center;font:700 13px "Inter",sans-serif;color:var(--mute)}
+.me-p{display:flex;align-items:center;gap:8px;min-width:0}.me-p i{font-style:normal;font-size:18px}
+.me-p span{display:flex;flex-direction:column;min-width:0}.me-p b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.me-p small{font-size:11px;color:var(--mute)}
+ol.me li.a .me-p{flex-direction:row-reverse;text-align:end}
+#msheet{position:fixed;inset:0;z-index:60}#msheet .pbg{position:absolute;inset:0;background:rgba(3,8,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#msheet .psh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--bg2,var(--bg));color:var(--ink);border-top:1px solid var(--edge2);box-shadow:0 -20px 50px -20px rgba(0,0,0,.6);animation:pup .22s ease-out}
+html[data-app=dark] #msheet .psh{background:#0d1736}
+#msheet .psh{max-height:86vh;overflow:auto}
+.me-top>div:nth-child(2){display:flex;flex-direction:column;align-items:center;gap:4px}
 </style>
 </head>
 <body>
@@ -604,6 +621,7 @@ const sameDay = (a, b) => dKey(a) === dKey(b);
 const LIVE_ST = ['IN_PLAY', 'PAUSED', 'LIVE'];
 const isLive = m => LIVE_ST.includes(m.status);
 const isDone = m => m.status === 'FINISHED' || m.status === 'AWARDED';
+const hasScore = m => (isLive(m) || isDone(m)) && m.hs != null;
 const started = m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && +new Date(m.utcDate || m.date) < Date.now() && +new Date(m.utcDate || m.date) > Date.now() - 3 * 36e5;
 const dayLbl = d => { const t = dAdd(0), k = dKey(d); return k === dKey(t) ? RT('اليوم', 'Today') : k === dKey(dAdd(1)) ? RT('غدًا', 'Tomorrow') : new Intl.DateTimeFormat(loc(), { weekday: 'long' }).format(d); };
 function nMatches(n) { if (!ar()) return n + (n === 1 ? ' match' : ' matches'); return n === 1 ? 'مباراة واحدة' : n === 2 ? 'مباراتين' : n <= 10 ? n + ' مباريات' : n + ' مباراة'; }
@@ -642,7 +660,7 @@ const scoreOrTime = m => (isLive(m) || isDone(m)) && m.hs != null ? `<span class
 /* بطاقة «يومك» */
 function dayCard(m) {
   const c = mineOf(m);
-  return `<button class="dcard${isLive(m) ? ' on' : ''}" ${c ? `data-club="${c.id}"` : ''}><div class="cp"><span>${esc(m.comp[ar() ? 0 : 1])}</span><span>${stTxt(m) || fDay(m.date)}</span></div>
+  return `<button class="dcard${isLive(m) ? ' on' : ''}" ${c ? `data-club="${c.id}"` : ''}${hasScore(m) ? ` data-mid="${m.id}"` : ''}><div class="cp"><span>${esc(m.comp[ar() ? 0 : 1])}</span><span>${stTxt(m) || fDay(m.date)}</span></div>
   <div class="dv"><div>${crest(m.H)}<b>${esc(nm(m.H))}</b></div><div>${scoreOrTime(m)}</div><div>${crest(m.A)}<b>${esc(nm(m.A))}</b></div></div></button>`;
 }
 function todayBlock() {
@@ -708,7 +726,7 @@ function liveCard(c) {
   const r = FDJ_ALL.find(m => (m.homeTeam.id === id || m.awayTeam.id === id) && (isLive(m) || started(m))); if (!r) return '';
   const m = normM(r), sc = m.hs != null ? (ar() ? m.as + ' - ' + m.hs : m.hs + ' - ' + m.as) : '– : –';
   const sub = isLive(m) ? (m.status === 'PAUSED' ? RT('استراحة بين الشوطين', 'Half-time') : RT('مباشر', 'Live') + (m.minute ? ' · ' + m.minute + "'" : '')) : RT('بدأت المباراة — تصل النتيجة خلال دقائق', 'Kicked off — score arriving shortly');
-  return `<article class="panel nxc lvc"><div class="hd"><span class="lv">● ${RT('الآن', 'Now')}</span><small>${esc(m.comp[ar() ? 0 : 1])}</small></div>
+  return `<article class="panel nxc lvc"${m.hs != null ? ` data-mid="${m.id}" style="cursor:pointer"` : ''}><div class="hd"><span class="lv">● ${RT('الآن', 'Now')}</span><small>${esc(m.comp[ar() ? 0 : 1])}</small></div>
   <div class="dv"><div>${crest(m.H)}<b>${esc(nm(m.H))}</b></div><div><span class="lsc" dir="ltr">${sc}</span><small class="lsub">${sub}</small></div><div>${crest(m.A)}<b>${esc(nm(m.A))}</b></div></div></article>`;
 }
 function icsFor(id) {
@@ -747,7 +765,7 @@ function clubPage() {
 /* ============ صفحة المباريات ============ */
 function mRow(m) {
   const c = mineOf(m), done = isDone(m) && m.hs != null, hl = done && m.hs < m.as, al = done && m.as < m.hs;
-  return `<button class="mr${isLive(m) || started(m) ? ' on' : ''}" ${c ? `data-club="${c.id}"` : ''}><span class="t${hl ? ' lose' : ''}">${crest(m.H)}<b>${esc(nm(m.H))}</b></span><span class="m">${scoreOrTime(m)}<small>${isLive(m) || started(m) ? stTxt(m) : isDone(m) ? RT('انتهت', 'FT') : (sameDay(m.date, new Date()) ? esc(m.comp[ar() ? 0 : 1]) : dayLbl(m.date))}</small></span><span class="t e${al ? ' lose' : ''}"><b>${esc(nm(m.A))}</b>${crest(m.A)}</span></button>`;
+  return `<button class="mr${isLive(m) || started(m) ? ' on' : ''}" ${c ? `data-club="${c.id}"` : ''}${hasScore(m) ? ` data-mid="${m.id}"` : ''}><span class="t${hl ? ' lose' : ''}">${crest(m.H)}<b>${esc(nm(m.H))}</b></span><span class="m">${scoreOrTime(m)}<small>${isLive(m) || started(m) ? stTxt(m) : isDone(m) ? RT('انتهت', 'FT') : (sameDay(m.date, new Date()) ? esc(m.comp[ar() ? 0 : 1]) : dayLbl(m.date))}</small></span><span class="t e${al ? ' lose' : ''}"><b>${esc(nm(m.A))}</b>${crest(m.A)}</span></button>`;
 }
 function matchesPage() {
   const f = view.mf || 'mine';
@@ -983,6 +1001,38 @@ function translit(s) {
     .split(/\s+/).map(w => w.replace(/sh/g, 'ش').replace(/ch/g, 'تش').replace(/th/g, 'ث').replace(/ou|oo/g, 'و').replace(/ee/g, 'ي').replace(/[a-z]/g, (c, i) => (i === 0 && 'aeiou'.includes(c) ? 'أ' : TR1[c])).replace(/[^؀-ۿ]/g, '')).filter(Boolean).join(' ');
 }
 function arTeam(o) { return TAR[o.id] || translit(o.shortName || o.name) || o.shortName || o.name; }
+
+
+/* ============ v19: تفاصيل المباراة — منو سجّل، منو أخذ إنذار، منو انطرد ============ */
+const EVI = { g: ['⚽', 'هدف', 'Goal'], p: ['⚽', 'ركلة جزاء', 'Penalty'], og: ['⚽', 'هدف عكسي', 'Own goal'], y: ['🟨', 'إنذار', 'Yellow card'], r: ['🟥', 'طرد', 'Red card'] };
+let MSHEET = null;
+function drawMatch() {
+  let o = document.getElementById('msheet');
+  if (!MSHEET) { if (o) o.remove(); return; }
+  const raw = rawM(MSHEET); if (!raw) { MSHEET = null; return drawMatch(); }
+  const m = normM(raw), ev = (raw.ev || []).slice();
+  if (!o) { o = document.createElement('div'); o.id = 'msheet'; document.body.appendChild(o); }
+  const sc = m.hs != null ? (ar() ? m.as + ' - ' + m.hs : m.hs + ' - ' + m.as) : '– : –';
+  const st = isLive(m) ? (m.status === 'PAUSED' ? RT('استراحة بين الشوطين', 'Half-time') : RT('مباشر', 'Live') + (m.minute ? ' · ' + m.minute + "'" : '')) : isDone(m) ? RT('انتهت المباراة', 'Full time') : '';
+  const who = e => esc(ar() ? (e.pa || translit(e.p)) : e.p) || '—';
+  const row = e => { const I2 = EVI[e.k] || EVI.g, cell = `<span class="me-p"><i>${I2[0]}</i><span><b>${who(e)}</b><small>${I2[ar() ? 1 : 2]}</small></span></span>`;
+    return `<li class="${e.s}">${e.s === 'h' ? cell : '<span></span>'}<span class="me-m" dir="ltr">${esc(e.m)}</span>${e.s === 'a' ? cell : '<span></span>'}</li>`; };
+  const goals = ev.filter(e => 'g p og'.includes(e.k)), cards = ev.filter(e => e.k === 'y' || e.k === 'r');
+  const sec = (lab, L) => L.length ? `<div class="me-h">${lab}</div><ol class="me">${L.map(row).join('')}</ol>` : '';
+  o.innerHTML = `<div class="pbg" data-ms="close"></div><div class="psh" role="dialog"><i class="pgrab"></i>
+  <div class="phd"><b>${esc(m.comp[ar() ? 0 : 1])}</b><small>${fDay(m.date)} · <span dir="ltr">${fTime(m.date)}</span></small></div>
+  <div class="dv me-top"><div>${crest(m.H)}<b>${esc(nm(m.H))}</b></div><div><span class="lsc" dir="ltr">${sc}</span><small class="lsub">${st}</small></div><div>${crest(m.A)}<b>${esc(nm(m.A))}</b></div></div>
+  ${ev.length ? sec(RT('الأهداف', 'Goals'), goals) + sec(RT('البطاقات', 'Cards'), cards) : `<p class="empty">${RT('لا توجد تفاصيل لهذه المباراة بعد', 'No match details yet')}</p>`}
+  <button class="btn psave" data-ms="close">${RT('إغلاق', 'Close')}</button></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ms],[data-mid]'); if (!t || e.target.closest('[data-pred]')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.ms) { MSHEET = null; drawMatch(); return; }
+  MSHEET = t.dataset.mid; drawMatch();
+}, true);
+/* لو تحدثت البيانات والورقة مفتوحة نحدثها */
+setInterval(() => { if (MSHEET) drawMatch(); }, 60000);
 
 
 /* ============ v17: أخبار حقيقية — عناوين من Google News بالعربي (يجمعها GitHub كل ساعة) ============ */
