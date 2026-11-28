@@ -256,6 +256,13 @@ html[data-style=c] .club .nm{font-size:12px;min-height:2.4em}
 .club.addc .pl{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--acc,var(--text));margin-top:6px}
 .club.addc .pl svg{width:24px;height:24px}
 html[data-style=c] .club.addc .nm{color:var(--mute)}
+/* خلفية موحدة لبطاقات الأندية — ألوان النادي تظهر فقط داخل صفحته */
+html[data-style=c] .club:not(.addc){background:linear-gradient(160deg,#172a52,#0c1731);border:1px solid rgba(120,160,255,.16);box-shadow:0 10px 20px -14px rgba(0,0,0,.7)}
+html[data-style=c] .club:not(.addc):before{background:rgba(255,255,255,.05)}
+html[data-style=c] .club:not(.addc) .nm{color:#fff}
+html[data-style=c][data-app=light] .club:not(.addc){background:linear-gradient(160deg,#ffffff,#edf2fa);border:1px solid rgba(10,30,80,.08);box-shadow:0 10px 20px -16px rgba(10,30,80,.45)}
+html[data-style=c][data-app=light] .club:not(.addc):before{background:rgba(30,90,220,.04)}
+html[data-style=c][data-app=light] .club:not(.addc) .nm{color:#0b1b3a}
 
 .splash.gate{justify-content:center;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));overflow:auto}
 .splash.gate>.swm{margin-top:-4vh}
