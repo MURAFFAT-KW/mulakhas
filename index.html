@@ -326,6 +326,46 @@ html[data-club] .accbar{background:var(--k1);color:var(--kt);box-shadow:0 14px 3
 html[data-club] .tabbar{border-color:var(--kedge)}
 html[data-club] .htop .ib{background:color-mix(in srgb,var(--kbg) 55%,transparent);border-color:var(--kedge)}
 html[data-club] .hero:after{content:"";position:absolute;inset:0;z-index:-2;background:var(--ktone);mix-blend-mode:color;pointer-events:none}
+
+/* v15 — توقعاتي */
+.tabbar{grid-template-columns:repeat(5,minmax(0,1fr))!important}.tabbar button span{font-size:11px}
+.pwrap{margin-top:10px;display:flex;justify-content:center}.pwrap.row{grid-column:1/-1;margin-top:2px}.pwrap.big{margin:12px 0 0}
+.pchip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font:600 12.5px "Readex Pro",sans-serif;border:1px solid var(--edge2);background:var(--chip);color:var(--ink);cursor:pointer}
+.pchip b{font:800 13px Inter,sans-serif}
+.pchip.go{background:linear-gradient(180deg,color-mix(in srgb,var(--glow) 90%,#fff),var(--glow));color:#fff;border-color:transparent;box-shadow:0 8px 18px -10px var(--glow)}
+html[data-club] .pchip.go{background:var(--k1);color:var(--kt)}
+.pchip.mine{border-style:dashed}.pchip.ok{background:color-mix(in srgb,#16a34a 16%,transparent);border-color:color-mix(in srgb,#16a34a 50%,transparent);cursor:default}.pchip.no{background:color-mix(in srgb,#dc2626 12%,transparent);border-color:color-mix(in srgb,#dc2626 40%,transparent);cursor:default}
+#psheet{position:fixed;inset:0;z-index:60}#psheet .pbg{position:absolute;inset:0;background:rgba(3,8,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#psheet .psh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--bg2,var(--bg));color:var(--ink);border-top:1px solid var(--edge2);box-shadow:0 -20px 50px -20px rgba(0,0,0,.6);animation:pup .22s ease-out}
+html[data-app=dark] #psheet .psh{background:#0d1736}
+@keyframes pup{from{transform:translateY(40px);opacity:.4}}
+.pgrab{display:block;width:42px;height:5px;border-radius:9px;background:var(--edge2);margin:0 auto 12px}
+.phd{text-align:center}.phd b{display:block;font:700 18px "Readex Pro",sans-serif}.phd small{color:var(--mute)}
+.pgrid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:18px 0 14px;text-align:center}
+.pteam .crest,.pteam .cw{width:58px;height:58px;margin:0 auto}.pteam b{display:block;font-size:13.5px;margin:6px 0 8px}
+.pstep{display:flex;align-items:center;justify-content:center;gap:8px}.pstep button{width:40px;height:40px;border-radius:13px;font:700 20px Inter,sans-serif;background:var(--chip);color:var(--ink);border:1px solid var(--edge2)}
+.pv{min-width:44px;font:800 34px Inter,sans-serif}.pvs{font:800 22px Inter;color:var(--mute)}
+.prules{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:var(--mute);margin-bottom:14px}.prules span{padding:7px 9px;border-radius:12px;background:var(--chip)}.prules b{color:var(--ink)}
+.psave{width:100%;height:52px;font-size:16px}.pdel{display:block;margin:10px auto 0;background:none;border:0;color:#ef4444;font:600 14px "Readex Pro",sans-serif}
+.pnote{text-align:center;color:var(--mute);font-size:12px;margin:10px 0 0}
+.phero{text-align:center;padding:18px 12px 16px;margin:4px 0 12px;border-radius:24px;color:#fff;background:radial-gradient(120% 120% at 50% 0,color-mix(in srgb,var(--glow) 75%,#fff 0%),var(--acc));box-shadow:0 18px 40px -20px var(--glow)}
+.phero small{opacity:.85}.phero b{display:block;font:800 52px Inter,sans-serif;line-height:1.1}.phero span{font-size:13px;opacity:.9}
+.pbonus{margin:-4px 0 10px;text-align:center;font-size:12px;color:#f59e0b}
+.lbx{margin-top:14px;border-style:dashed}
+
+/* v15b — ترتيب المتوقعين */
+.lbc{display:block;width:100%;margin-top:14px;padding:14px;text-align:inherit;color:inherit}
+.lbh{display:flex;justify-content:space-between;align-items:center}.lbh b{font:700 16px "Readex Pro",sans-serif}.lbh small{color:var(--glow);font-weight:600}
+.pod{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;margin-top:14px;text-align:center}
+.pd{display:flex;flex-direction:column;align-items:center;gap:2px}.pd .md{font-size:26px;line-height:1}.pd b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pd em{font-style:normal;font:700 12px Inter,sans-serif;color:var(--mute)}
+.pd i{display:block;width:100%;border-radius:12px 12px 4px 4px;margin-top:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--glow) 55%,transparent),color-mix(in srgb,var(--glow) 15%,transparent))}
+.pd.p1 i{height:64px;background:linear-gradient(180deg,#f5c542,color-mix(in srgb,#f5c542 25%,transparent))}.pd.p2 i{height:46px;background:linear-gradient(180deg,#cbd5e1,color-mix(in srgb,#cbd5e1 20%,transparent))}.pd.p3 i{height:34px;background:linear-gradient(180deg,#d08a4e,color-mix(in srgb,#d08a4e 22%,transparent))}
+#lbsheet{position:fixed;inset:0;z-index:60}#lbsheet .pbg{position:absolute;inset:0;background:rgba(3,8,24,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#lbsheet .psh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;padding:10px 18px calc(22px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--bg2,var(--bg));color:var(--ink);border-top:1px solid var(--edge2);animation:pup .22s ease-out}
+html[data-app=dark] #lbsheet .psh{background:#0d1736}
+.lbl{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px}.lbl li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:var(--chip)}
+.lbl li .r{text-align:center;font:800 15px Inter,sans-serif;color:var(--mute)}.lbl li.top .r{font-size:22px}.lbl li b{font-size:14.5px}.lbl li em{font-style:normal;font:800 16px Inter,sans-serif}
+.lbl li.me{outline:2px solid var(--glow)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -583,7 +623,7 @@ function stTxt(m) {
   if (m.status === 'POSTPONED') return RT('تأجلت', 'Postponed');
   return '';
 }
-const scoreOrTime = m => (isLive(m) || isDone(m)) && m.hs != null ? `<span class="sc" dir="ltr">${m.hs} - ${m.as}</span>` : `<span class="tm" dir="ltr">${fTime(m.date)}</span>`;
+const scoreOrTime = m => (isLive(m) || isDone(m)) && m.hs != null ? `<span class="sc" dir="ltr">${ar() ? m.as + ' - ' + m.hs : m.hs + ' - ' + m.as}</span>` : `<span class="tm" dir="ltr">${fTime(m.date)}</span>`;
 /* بطاقة «يومك» */
 function dayCard(m) {
   const c = mineOf(m);
@@ -758,6 +798,140 @@ function applyClubTheme() {
   H.dataset.club = c.id;
   [['--k1', acc], ['--k2', lo], ['--kt', kt], ['--kh', kh], ['--kbg', bg], ['--kcard', kcard], ['--kedge', 'color-mix(in srgb,' + acc + ' 34%,transparent)'], ['--kglow', glow], ['--ktone', lum(lo) < .06 ? '#8a8a8a' : (bothDark ? P : lo)]].forEach(([k, v]) => st.setProperty(k, v));
 }
+
+
+/* ============ v15: «توقعاتي» — مسابقة توقعات خفيفة لمباريات أنديتك بس ============ */
+const PRED_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>';
+const PTS = { exact: 5, diff: 3, win: 1, streak: 2 };
+const preds = () => (S.preds = S.preds || {});
+const rawM = id => FDJ_ALL.find(m => String(m.id) === String(id));
+const sideOf = (a, b) => (a > b ? 'H' : a < b ? 'A' : 'D');
+const notStarted = m => (m.status === 'TIMED' || m.status === 'SCHEDULED') && new Date(m.utcDate) > Date.now();
+function canPredict(m) { const ids = myFd(); return !!m && (ids.has(m.homeTeam.id) || ids.has(m.awayTeam.id)) && notStarted(m); }
+function scorePred(p, m) {
+  const ft = m && m.score && m.score.fullTime; if (!ft || ft.home == null || !isDone({ status: m.status })) return null;
+  if (p.h === ft.home && p.a === ft.away) return { pts: PTS.exact, k: 'exact' };
+  if (sideOf(p.h, p.a) === sideOf(ft.home, ft.away) && p.h - p.a === ft.home - ft.away) return { pts: PTS.diff, k: 'diff' };
+  if (sideOf(p.h, p.a) === sideOf(ft.home, ft.away)) return { pts: PTS.win, k: 'win' };
+  return { pts: 0, k: 'miss' };
+}
+/* الحسبة الكاملة: كل توقع انتهت مباراته + بونص كل ٣ صح ورا بعض */
+function predStats() {
+  const P = preds(), list = Object.keys(P).map(id => ({ id, p: P[id], m: rawM(id) })).sort((x, y) => new Date(x.p.date) - new Date(y.p.date));
+  let total = 0, week = 0, done = 0, right = 0, run = 0, best = 0; const wk = Date.now() - 7 * 864e5;
+  list.forEach(x => {
+    const r = x.m ? scorePred(x.p, x.m) : null; x.r = r; if (!r) return;
+    done++; let pts = r.pts;
+    if (r.pts > 0) { right++; run++; if (run % 3 === 0) { pts += PTS.streak; x.bonus = true; } } else run = 0;
+    best = Math.max(best, run); x.pts = pts; total += pts; if (new Date(x.p.date) > wk) week += pts;
+  });
+  return { list, total, week, done, right, run, best, acc: done ? Math.round(right / done * 100) : 0 };
+}
+/* شارة التوقع على بطاقات المباريات */
+function predChip(m) {
+  const P = preds()[m.id];
+  const raw = rawM(m.id) || null;
+  if (P) {
+    const r = raw ? scorePred(P, raw) : null;
+    if (r) return `<span class="pchip ${r.pts ? 'ok' : 'no'}">${r.pts ? '✅' : '❌'} ${RT('توقعك', 'You')} <b dir="ltr">${ar() ? P.a + '-' + P.h : P.h + '-' + P.a}</b>${r.pts ? ' · +' + r.pts : ''}</span>`;
+    return `<span class="pchip mine"${raw && notStarted(raw) ? ` data-pred="${m.id}"` : ''}>🎯 ${RT('توقعك', 'Your pick')} <b dir="ltr">${ar() ? P.a + '-' + P.h : P.h + '-' + P.a}</b>${raw && notStarted(raw) ? ' ✎' : ' 🔒'}</span>`;
+  }
+  return raw && canPredict(raw) ? `<span class="pchip go" data-pred="${m.id}">🎯 ${RT('توقّع', 'Predict')}</span>` : '';
+}
+/* نضيف الشارة للبطاقات الموجودة بدون ما نغير شكلها */
+const _dayCard = dayCard, _mRow = mRow;
+dayCard = m => { const h = _dayCard(m), c = predChip(m); return c ? h.replace(/<\/button>$/, `<div class="pwrap">${c}</div></button>`) : h; };
+mRow = m => { const h = _mRow(m), c = predChip(m); return c ? h.replace(/<\/button>$/, `<span class="pwrap row">${c}</span></button>`) : h; };
+const _nextCard = nextCard;
+nextCard = c => {
+  let h = _nextCard(c); if (!FDJ || !FD[c.id]) return h;
+  const lv = liveMatches(c, false), nx = Array.isArray(lv) && lv[0]; if (!nx) return h;
+  const raw = FDJ_ALL.find(m => (m.homeTeam.id === FD[c.id] || m.awayTeam.id === FD[c.id]) && +new Date(m.utcDate) === +nx.date);
+  const chip = raw ? predChip({ id: raw.id }) : '';
+  return chip ? h.replace('<button class="btn cal"', `<div class="pwrap big">${chip}</div><button class="btn cal"`) : h;
+};
+/* ورقة التوقع */
+let PSHEET = null;
+function openPred(id) {
+  const m = rawM(id); if (!m || !canPredict(m)) { toast(RT('التوقع مقفل لهالمباراة', 'Predictions are locked for this match')); return; }
+  const P = preds()[id]; PSHEET = { id, h: P ? P.h : 1, a: P ? P.a : 1 }; drawPred();
+}
+function drawPred() {
+  let o = document.getElementById('psheet');
+  if (!PSHEET) { if (o) o.remove(); return; }
+  const m = rawM(PSHEET.id); if (!m) { PSHEET = null; return drawPred(); }
+  const x = normM(m);
+  if (!o) { o = document.createElement('div'); o.id = 'psheet'; document.body.appendChild(o); }
+  const side = (t, k) => `<div class="pteam">${crest(t)}<b>${esc(nm(t))}</b><div class="pstep"><button data-ps="${k}:1" aria-label="+">+</button><span class="pv" dir="ltr">${PSHEET[k]}</span><button data-ps="${k}:-1" aria-label="-">−</button></div></div>`;
+  o.innerHTML = `<div class="pbg" data-ps="close"></div><div class="psh" role="dialog"><i class="pgrab"></i>
+  <div class="phd"><b>🎯 ${RT('توقّع النتيجة', 'Predict the score')}</b><small>${esc(x.comp[ar() ? 0 : 1])} · ${fDay(x.date)} <span dir="ltr">${fTime(x.date)}</span></small></div>
+  <div class="pgrid">${side(x.H, 'h')}<div class="pvs">—</div>${side(x.A, 'a')}</div>
+  <div class="prules"><span>🎯 ${RT('النتيجة بالضبط', 'Exact score')} <b>+5</b></span><span>📐 ${RT('الفايز وفرق الأهداف', 'Result & goal difference')} <b>+3</b></span><span>✔︎ ${RT('الفايز بس', 'Winner only')} <b>+1</b></span><span>🔥 ${RT('٣ صح ورا بعض', '3 right in a row')} <b>+2</b></span></div>
+  <button class="btn psave" data-ps="save">${RT('ثبّت توقعي', 'Lock in my pick')}</button>
+  ${preds()[PSHEET.id] ? `<button class="pdel" data-ps="del">${RT('امسح التوقع', 'Remove pick')}</button>` : ''}
+  <p class="pnote">${RT('تقدر تعدّله لين ما تبدأ المباراة، وبعدها يتقفل.', 'You can change it until kick-off, then it locks.')}</p></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-pred],[data-ps]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.pred) { openPred(t.dataset.pred); return; }
+  const v = t.dataset.ps;
+  if (v === 'close') { PSHEET = null; drawPred(); return; }
+  if (v === 'save' || v === 'del') {
+    const m = rawM(PSHEET.id);
+    if (!m || !canPredict(m)) { toast(RT('بدت المباراة — التوقع تقفل', 'Kick-off passed — locked')); PSHEET = null; drawPred(); render(); return; }
+    if (v === 'del') delete preds()[PSHEET.id];
+    else preds()[PSHEET.id] = { h: PSHEET.h, a: PSHEET.a, date: m.utcDate, at: Date.now() };
+    save(); toast(v === 'del' ? RT('انمسح التوقع', 'Pick removed') : RT('تم! توقعك انحفظ 🎯', 'Saved! 🎯')); PSHEET = null; drawPred(); render(); return;
+  }
+  const [k, d] = v.split(':'); PSHEET[k] = Math.max(0, Math.min(15, PSHEET[k] + +d)); drawPred();
+}, true);
+/* صفحة «توقعاتي» */
+function predsPage() {
+  let body;
+  if (dataWait()) body = loadingCard();
+  else if (!FDJ && !S.fdToken) body = tokenCard();
+  else {
+    const st = predStats(), now = Date.now(), P = preds();
+    const open = FDJ_ALL.filter(m => canPredict(m) && !P[m.id]).sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate)).slice(0, 12).map(normM);
+    const mine = st.list.filter(x => x.m && !x.r).map(x => normM(x.m));
+    const res = st.list.filter(x => x.r).reverse().slice(0, 20);
+    const box = (lab, v, sub) => `<div class="st"><small>${lab}</small><b>${v}</b><small>${sub || '&nbsp;'}</small></div>`;
+    body = `<div class="phero"><small>${RT('مجموع نقاطك', 'Your points')}</small><b>${st.total}</b><span>${st.run >= 2 ? '🔥 ' + st.run + RT(' صح ورا بعض', ' in a row') : RT('توقّع مباريات أنديتك واجمع نقاط', 'Predict your clubs’ matches to earn points')}</span></div>
+    <div class="stats">${box(RT('هالأسبوع', 'This week'), st.week)}${box(RT('الدقة', 'Accuracy'), st.acc + '%', st.right + RT(' من ', ' of ') + st.done)}${box(RT('أطول سلسلة', 'Best streak'), st.best, '🔥')}</div>
+    ${lbCard()}
+    <div class="sec"><span>${PRED_IC}${RT('توقّع الحين', 'Predict now')}</span></div>
+    ${open.length ? open.map(mRow).join('') : `<p class="empty">${RT('ما في مباريات جديدة لأنديتك تقدر تتوقعها الحين', 'No new matches for your clubs to predict right now')}</p>`}
+    ${mine.length ? `<div class="sec"><span>🔒 ${RT('توقعاتي الجاية', 'My upcoming picks')}</span></div>${mine.map(mRow).join('')}` : ''}
+    ${res.length ? `<div class="sec"><span>✅ ${RT('النتائج', 'Results')}</span></div>${res.map(x => mRow(normM(x.m)).replace(/<b>\+?(\d+)<\/b>|· \+\d+/, s => s) + (x.bonus ? `<p class="pbonus">🔥 ${RT('بونص سلسلة +2', 'Streak bonus +2')}</p>` : '')).join('')}` : ''}
+    <p class="src">${RT('التوقع بس لمباريات الأندية اللي بقائمتك، ويتقفل مع بداية المباراة. النقاط تنحسب من النتيجة الحقيقية.', 'Only your clubs’ matches; picks lock at kick-off; points come from real results.')}</p>`;
+  }
+  return header(`<b style="font:700 20px 'Readex Pro',sans-serif">${RT('توقعاتي', 'My predictions')}</b>`) + `<main class="pad">${body}</main>` + tabbar();
+}
+
+/* ============ ترتيب المتوقعين بالموقع: أول ٣ ← اضغط ← أول ١٠ ============ */
+/* LBD = [{n: الاسم, p: النقاط}] مرتبة — تجي من قاعدة البيانات لما تتفعل الحسابات */
+let LBD = window.__LB || null, LBOPEN = false;
+const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
+function lbCard() {
+  if (!LBD || !LBD.length) return `<article class="panel rcard lbx"><b>🏆 ${RT('ترتيب المتوقعين', 'Top predictors')}</b><p>${RT('أول ٣ بالموقع يطلعون هني، وتضغط وتشوف أول ١٠. يبدأ لما نشغّل الحسابات بالإيميل.', 'The site’s top 3 show here; tap for the top 10. Starts once email accounts are on.')}</p></article>`;
+  const t = LBD.slice(0, 3), ord = [1, 0, 2].filter(i => t[i]);
+  return `<button class="panel lbc" data-lb="open"><div class="lbh"><b>🏆 ${RT('ترتيب المتوقعين', 'Top predictors')}</b><small>${RT('أول ١٠ ‹', 'Top 10 ›')}</small></div>
+  <div class="pod">${ord.map(i => `<div class="pd p${i + 1}"><span class="md">${medal(i)}</span><b>${esc(t[i].n)}</b><em>${t[i].p} ${RT('نقطة', 'pts')}</em><i></i></div>`).join('')}</div></button>`;
+}
+function drawLB() {
+  let o = document.getElementById('lbsheet');
+  if (!LBOPEN || !LBD) { if (o) o.remove(); return; }
+  if (!o) { o = document.createElement('div'); o.id = 'lbsheet'; document.body.appendChild(o); }
+  const me = S.acct && S.acct.name;
+  o.innerHTML = `<div class="pbg" data-lb="close"></div><div class="psh"><i class="pgrab"></i><div class="phd"><b>🏆 ${RT('أول ١٠ متوقعين', 'Top 10 predictors')}</b><small>${RT('مجموع النقاط من كل التوقعات', 'Total points from all predictions')}</small></div>
+  <ol class="lbl">${LBD.slice(0, 10).map((x, i) => `<li class="${i < 3 ? 'top' : ''}${me && x.n === me ? ' me' : ''}"><span class="r">${medal(i)}</span><b>${esc(x.n)}</b><em>${x.p}</em></li>`).join('')}</ol>
+  <button class="btn psave" data-lb="close">${RT('تمام', 'Done')}</button></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-lb]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); LBOPEN = t.dataset.lb === 'open'; drawLB();
+}, true);
 
 
 /* ============ نصوص إضافية v3 ============ */
@@ -942,8 +1116,8 @@ function header(title) {
   <div class="wm">${title || wordmark()}</div><div class="r"><button class="ib bare" data-a="settings" aria-label="${t('settings')}">${I.gear}</button></div></header>`;
 }
 function tabbar() {
-  const it = [['home', ['الرئيسية', 'Home'], view.name === 'home' && view.seg === 'clubs' ? I.home : I.homeO], ['matches', ['المباريات', 'Matches'], I.cal], ['leagues', ['البطولات', 'Leagues'], I.trophy], ['favs', ['المفضلة', 'Favourites'], I.starO]];
-  const cur = x => x === 'home' ? (view.name === 'club' || (view.name === 'home' && view.seg === 'clubs')) : x === 'matches' ? view.name === 'matches' : view.name === 'home' && view.seg === x;
+  const it = [['home', ['الرئيسية', 'Home'], view.name === 'home' && view.seg === 'clubs' ? I.home : I.homeO], ['matches', ['المباريات', 'Matches'], I.cal], ['preds', ['توقعاتي', 'Predict'], PRED_IC], ['leagues', ['البطولات', 'Leagues'], I.trophy], ['favs', ['المفضلة', 'Favourites'], I.starO]];
+  const cur = x => x === 'home' ? (view.name === 'club' || (view.name === 'home' && view.seg === 'clubs')) : x === 'matches' ? view.name === 'matches' : x === 'preds' ? view.name === 'preds' : view.name === 'home' && view.seg === x;
   return `<nav class="tabbar">${it.map(x => `<button data-nav="${x[0]}" aria-current="${cur(x[0]) ? 'page' : 'false'}">${x[2]}<span>${x[1][ar() ? 0 : 1]}</span></button>`).join('')}</nav>`;
 }
 const metaLine = (at) => at ? `<div class="meta"><span class="pill ok">● ${t('live')}</span><span>${t('updated')}: ${fTime(new Date(at))}</span><span>${t('source')}: football-data.org</span></div>` : `<div class="meta"><span class="pill">● ${t('sample')}</span><span>${t('updated')}: ${fTime(DEMO.updated)}</span><span>${t('source')}: ${t('sample')}</span></div>`;
@@ -1182,7 +1356,7 @@ function render(keepFocus) {
   document.title = 'Club Brief';
   applyClubTheme(); CN = 0; document.documentElement.dataset.style = S.style || 'c';
   const f = keepFocus && document.activeElement && document.activeElement.id, pos = f ? document.activeElement.selectionStart : 0;
-  app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : home();
+  app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : home();
   if (f) { const el = document.getElementById(f); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { } } }
 }
 function fromHash() {
@@ -1206,7 +1380,7 @@ app.addEventListener('click', e => {
   if (d.acc) { e.stopPropagation(); show('club', d.acc, true, 6); return; }
   if (d.club) { show('club', d.club); return; }
   if (d.qt) { const id = S.pin || visible()[0]?.id; if (id) show('club', id, true, +d.qt); return; }
-  if (d.nav) { if (d.nav === 'home') { stack.length = 0; view.seg = 'clubs'; view.lg = null; show('home', null, false); } else if (d.nav === 'favs') { view.seg = 'favs'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'leagues') { view.seg = 'leagues'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'matches') show('matches'); else show('settings'); return; }
+  if (d.nav) { if (d.nav === 'home') { stack.length = 0; view.seg = 'clubs'; view.lg = null; show('home', null, false); } else if (d.nav === 'favs') { view.seg = 'favs'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'leagues') { view.seg = 'leagues'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'matches') show('matches'); else if (d.nav === 'preds') show('preds'); else show('settings'); return; }
   if (d.seg) { view.seg = d.seg; view.lg = null; render(); return; }
   if (d.lg !== undefined) { view.lg = d.lg || null; if (!d.lg) view.seg = 'leagues'; render(); return; }
   if (d.tab) { view.tab = +d.tab; render(); const tb = document.querySelector('.ctabs'); if (tb) { tb.querySelector('[aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
