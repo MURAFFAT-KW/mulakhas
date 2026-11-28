@@ -328,7 +328,7 @@ html[data-club] .htop .ib{background:color-mix(in srgb,var(--kbg) 55%,transparen
 html[data-club] .hero:after{content:"";position:absolute;inset:0;z-index:-2;background:var(--ktone);mix-blend-mode:color;pointer-events:none}
 
 /* v15 — توقعاتي */
-.tabbar{grid-template-columns:repeat(5,minmax(0,1fr))!important}.tabbar button span{font-size:11px}
+.tabbar{grid-template-columns:repeat(6,minmax(0,1fr))!important}.tabbar button span{font-size:10.5px;white-space:nowrap}
 .pwrap{margin-top:10px;display:flex;justify-content:center}.pwrap.row{grid-column:1/-1;margin-top:2px}.pwrap.big{margin:12px 0 0}
 .pchip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font:600 12.5px "Readex Pro",sans-serif;border:1px solid var(--edge2);background:var(--chip);color:var(--ink);cursor:pointer}
 .pchip b{font:800 13px Inter,sans-serif}
@@ -396,6 +396,14 @@ ol.me li.a .me-p{flex-direction:row-reverse;text-align:end}
 html[data-app=dark] #msheet .psh{background:#0d1736}
 #msheet .psh{max-height:86vh;overflow:auto}
 .me-top>div:nth-child(2){display:flex;flex-direction:column;align-items:center;gap:4px}
+
+/* v20: الصحف */
+.prs-c{font:600 14px "Readex Pro",sans-serif;color:var(--mute);margin:16px 2px 8px}
+.prs-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prs{display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--edge);color:var(--ink);text-align:start;min-height:62px;font:inherit;cursor:pointer}
+.prs i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 13px "Inter",sans-serif;color:#fff;font-style:normal}
+.prs b{display:block;font-size:13.5px;line-height:1.3}.prs small{display:block;font-size:11.5px;color:var(--mute)}
+.prs-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:8px 14px;border-radius:999px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:600 13.5px 'Readex Pro',sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1121,6 +1129,43 @@ function rumList(c) {
 }
 
 
+/* ============ v20: تبويب «الصحف» — آخر عناوين كل صحيفة معتمدة (مو شرط عن ناديك) ============ */
+const PRESS_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12.5h7M7 16h4"/></svg>';
+const PRESS = [['gb', ['إنجلترا', 'England'], [['bbc', 'BBC', '#bb1919'], ['sky', 'SKY', '#0a2a6b'], ['ath', 'TA', '#111'], ['grd', 'G', '#052962']]],
+  ['es', ['إسبانيا', 'Spain'], [['marca', 'M', '#d8282f'], ['as', 'AS', '#c4161c'], ['md', 'MD', '#0a3d91'], ['sport', 'S', '#e30613'], ['relevo', 'R', '#111']]],
+  ['it', ['إيطاليا', 'Italy'], [['gds', 'G', '#e5007e'], ['cds', 'CdS', '#0b6f3c'], ['tts', 'TS', '#c8102e'], ['skyit', 'SKY', '#0a2a6b']]],
+  ['de', ['ألمانيا', 'Germany'], [['kicker', 'k', '#e2001a'], ['bild', 'BILD', '#d00'], ['skyde', 'SKY', '#0a2a6b']]],
+  ['fr', ['فرنسا', 'France'], [['equipe', 'L’É', '#e2001a'], ['rmc', 'RMC', '#1d2d5c'], ['lp', 'LP', '#00508a']]]];
+let PRS = null;
+function loadPress() {
+  fetch('data/press.json?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    const ch = !PRS || (j && PRS.at !== j.at); PRS = j || { out: {} };
+    if (ch && typeof view !== 'undefined' && view.name === 'press') render();
+  }).catch(() => { if (!PRS) PRS = { out: {} }; });
+}
+setTimeout(() => { loadPress(); setInterval(loadPress, 10 * 60000); }, 0);
+function pressPage() {
+  let body;
+  if (!view.out) {
+    body = PRESS.map(g => `<div class="prs-c">${g[1][ar() ? 0 : 1]}</div><div class="prs-g">${g[2].map(o => {
+      const n = PRS && PRS.out && PRS.out[o[0]] ? PRS.out[o[0]].length : null;
+      return `<button class="prs" data-out="${o[0]}"><i style="background:${o[2]}">${o[1]}</i><span><b>${esc(OUTN[o[0]][ar() ? 0 : 1])}</b><small>${n == null ? '…' : n ? n + RT(' خبر', ' stories') : RT('لا توجد أخبار حاليًا', 'No stories yet')}</small></span></button>`;
+    }).join('')}</div>`).join('') + `<p class="src">${RT('آخر عناوين كل صحيفة، والعناوين الأجنبية مترجمة آليًا.', 'Latest headlines from each outlet, auto-translated where needed.')}</p>`;
+  } else {
+    const L = (PRS && PRS.out && PRS.out[view.out]) || [];
+    body = `<button class="prs-back" data-out="">${RT('→ كل الصحف', '← All outlets')}</button>` +
+      (!PRS ? loadingCard() : L.length ? `<div class="list">${L.map(n => nLink(n, `<h3>${esc(nTitle(n))}</h3><div class="src"><span>${n.d ? fAgo(n.d) : ''}</span><span>${RT('اقرأ ‹', 'Read ›')}</span></div>`, 'panel news nlink')).join('')}</div>`
+        : `<article class="panel rcard"><b>${RT('لا توجد أخبار حاليًا', 'No stories right now')}</b></article>`);
+  }
+  const title = view.out ? OUTN[view.out][ar() ? 0 : 1] : RT('الصحف', 'Press');
+  return header(`<b style="font:700 20px 'Readex Pro',sans-serif">${esc(title)}</b>`) + `<main class="pad">${body}</main>` + tabbar();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-out]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); view.out = t.dataset.out || null; render(); window.scrollTo(0, 0);
+}, true);
+
+
 /* ============ v16: حسابات Firebase — الاسم، مزامنة التوقعات، ترتيب الموقع ============ */
 const FB_DB = 'https://club-brief-default-rtdb.europe-west1.firebasedatabase.app';
 const isMail = () => !!(S.acct && S.acct.type === 'email' && S.acct.uid);
@@ -1382,8 +1427,8 @@ function header(title) {
   <div class="wm">${title || wordmark()}</div><div class="r"><button class="ib bare" data-a="settings" aria-label="${t('settings')}">${I.gear}</button></div></header>`;
 }
 function tabbar() {
-  const it = [['home', ['الرئيسية', 'Home'], view.name === 'home' && view.seg === 'clubs' ? I.home : I.homeO], ['matches', ['المباريات', 'Matches'], I.cal], ['preds', ['توقعاتي', 'Predict'], PRED_IC], ['leagues', ['البطولات', 'Leagues'], I.trophy], ['favs', ['المفضلة', 'Favourites'], I.starO]];
-  const cur = x => x === 'home' ? (view.name === 'club' || (view.name === 'home' && view.seg === 'clubs')) : x === 'matches' ? view.name === 'matches' : x === 'preds' ? view.name === 'preds' : view.name === 'home' && view.seg === x;
+  const it = [['home', ['الرئيسية', 'Home'], view.name === 'home' && view.seg === 'clubs' ? I.home : I.homeO], ['matches', ['المباريات', 'Matches'], I.cal], ['preds', ['توقعاتي', 'Predict'], PRED_IC], ['leagues', ['البطولات', 'Leagues'], I.trophy], ['press', ['الصحف', 'Press'], PRESS_IC], ['favs', ['المفضلة', 'Favourites'], I.starO]];
+  const cur = x => x === 'home' ? (view.name === 'club' || (view.name === 'home' && view.seg === 'clubs')) : x === 'matches' ? view.name === 'matches' : x === 'preds' ? view.name === 'preds' : x === 'press' ? view.name === 'press' : view.name === 'home' && view.seg === x;
   return `<nav class="tabbar">${it.map(x => `<button data-nav="${x[0]}" aria-current="${cur(x[0]) ? 'page' : 'false'}">${x[2]}<span>${x[1][ar() ? 0 : 1]}</span></button>`).join('')}</nav>`;
 }
 const metaLine = (at) => at ? `<div class="meta"><span class="pill ok">● ${t('live')}</span><span>${t('updated')}: ${fTime(new Date(at))}</span><span>${t('source')}: football-data.org</span></div>` : `<div class="meta"><span class="pill">● ${t('sample')}</span><span>${t('updated')}: ${fTime(DEMO.updated)}</span><span>${t('source')}: ${t('sample')}</span></div>`;
@@ -1622,7 +1667,7 @@ function render(keepFocus) {
   document.title = 'Club Brief';
   applyClubTheme(); CN = 0; document.documentElement.dataset.style = S.style || 'c';
   const f = keepFocus && document.activeElement && document.activeElement.id, pos = f ? document.activeElement.selectionStart : 0;
-  app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : S.acct.needName ? nameGate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : home();
+  app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : S.acct.needName ? nameGate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : view.name === 'press' ? pressPage() : home();
   if (f) { const el = document.getElementById(f); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { } } }
 }
 function fromHash() {
@@ -1646,7 +1691,7 @@ app.addEventListener('click', e => {
   if (d.acc) { e.stopPropagation(); show('club', d.acc, true, 6); return; }
   if (d.club) { show('club', d.club); return; }
   if (d.qt) { const id = S.pin || visible()[0]?.id; if (id) show('club', id, true, +d.qt); return; }
-  if (d.nav) { if (d.nav === 'home') { stack.length = 0; view.seg = 'clubs'; view.lg = null; show('home', null, false); } else if (d.nav === 'favs') { view.seg = 'favs'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'leagues') { view.seg = 'leagues'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'matches') show('matches'); else if (d.nav === 'preds') show('preds'); else show('settings'); return; }
+  if (d.nav) { if (d.nav === 'home') { stack.length = 0; view.seg = 'clubs'; view.lg = null; show('home', null, false); } else if (d.nav === 'favs') { view.seg = 'favs'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'leagues') { view.seg = 'leagues'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'matches') show('matches'); else if (d.nav === 'preds') show('preds'); else if (d.nav === 'press') { view.out = null; show('press'); } else show('settings'); return; }
   if (d.seg) { view.seg = d.seg; view.lg = null; render(); return; }
   if (d.lg !== undefined) { view.lg = d.lg || null; if (!d.lg) view.seg = 'leagues'; render(); return; }
   if (d.tab) { view.tab = +d.tab; render(); const tb = document.querySelector('.ctabs'); if (tb) { tb.querySelector('[aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
