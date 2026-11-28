@@ -56,9 +56,74 @@ jobs:
               os.makedirs('data', exist_ok=True)
               json.dump(out, open('data/fd.json', 'w'), separators=(',', ':'))
           PY
+      - name: Score predictions
+        if: always()
+        env:
+          FB_SECRET: ${{ secrets.FB_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, datetime as dt, urllib.request
+          SEC = os.environ.get('FB_SECRET', '').strip()
+          DB = 'https://club-brief-default-rtdb.europe-west1.firebasedatabase.app/'
+          def db(path, method='GET', body=None):
+              r = urllib.request.Request(DB + path + '.json?auth=' + SEC, method=method,
+                  data=None if body is None else json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+              return json.load(urllib.request.urlopen(r, timeout=30))
+          def ms(s):
+              return int(dt.datetime.strptime(s, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+          # أرشيف المباريات: موعد البداية + النتيجة النهائية (يبقى حتى بعد ما تطلع المباراة من fd.json)
+          try: arch = json.load(open('data/results.json'))
+          except Exception: arch = {}
+          try: fd = json.load(open('data/fd.json'))
+          except Exception: fd = {}
+          for c in (fd.get('comps') or {}).values():
+              for m in c.get('matches') or []:
+                  e = arch.get(str(m['id']), {})
+                  e['d'] = m['utcDate']
+                  ft = (m.get('score') or {}).get('fullTime') or {}
+                  if m['status'] in ('FINISHED', 'AWARDED') and ft.get('home') is not None:
+                      e['r'] = [ft['home'], ft['away']]
+                  arch[str(m['id'])] = e
+          json.dump(arch, open('data/results.json', 'w'), separators=(',', ':'), sort_keys=True)
+          def side(h, a): return 'H' if h > a else 'A' if h < a else 'D'
+          def pts(p, r):
+              if p['h'] == r[0] and p['a'] == r[1]: return 5
+              if side(p['h'], p['a']) == side(*r) and p['h'] - p['a'] == r[0] - r[1]: return 3
+              if side(p['h'], p['a']) == side(*r): return 1
+              return 0
+          def board(users):
+              rows = []
+              for uid, u in (users or {}).items():
+                  name = (u or {}).get('name'); picks = (u or {}).get('picks') or {}
+                  if not name: continue
+                  lst = []
+                  for mid, p in picks.items():
+                      e = arch.get(str(mid))
+                      if not e or 'r' not in e or not isinstance(p, dict): continue
+                      if not isinstance(p.get('at'), (int, float)) or p['at'] >= ms(e['d']): continue  # توقع بعد البداية = ما ينحسب
+                      lst.append((e['d'], pts(p, e['r'])))
+                  if not lst: continue
+                  lst.sort(); total = run = 0
+                  for _, x in lst:
+                      total += x
+                      if x > 0:
+                          run += 1
+                          if run % 3 == 0: total += 2
+                      else: run = 0
+                  rows.append({'n': name[:20], 'p': total, 'k': len(lst)})
+              rows.sort(key=lambda x: (-x['p'], -x['k'], x['n']))
+              return [{'n': x['n'], 'p': x['p']} for x in rows[:10]]
+          if __name__ == '__main__':
+              if not SEC: print('no FB_SECRET'); raise SystemExit
+              top = board(db('users'))
+              old = (db('leaderboard') or {}).get('top')
+              if top != old:
+                  db('leaderboard', 'PUT', {'top': top, 'at': int(time.time() * 1000)})
+              print('leaderboard', len(top))
+          PY
       - name: Save
         run: |
           git config user.name "club-brief-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/fd.json
-          git diff --cached --quiet || (git commit -m "update data" && git push)
+          git add data/fd.json data/results.json
+          git diff --cached --quiet || (git commit -m "update data" && git pull --rebase origin main && git push)
