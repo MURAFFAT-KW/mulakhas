@@ -377,6 +377,8 @@ a.panel.news.nlink{flex-direction:column;gap:6px}
 .lvc .dv>div:nth-child(2){display:flex;flex-direction:column;align-items:center;gap:4px}
 .lsc{font:800 30px/1 "Readex Pro",sans-serif;letter-spacing:.5px}
 .lsub{color:var(--mute);font-size:12px;text-align:center;max-width:120px}
+.val{text-align:end;font-family:'Readex Pro',sans-serif;white-space:normal;max-width:110px}.val small{font-size:11px;font-weight:500;opacity:.8}
+.news .src a{color:var(--ink);text-decoration:none;font-weight:600}.news .src .jr{text-decoration:underline}.rum .pill{display:inline-flex}
 </style>
 </head>
 <body>
@@ -608,7 +610,7 @@ function nMatches(n) { if (!ar()) return n + (n === 1 ? ' match' : ' matches'); 
 function greet() { const h = new Date().getHours(); return h < 12 ? RT('صباح الخير', 'Good morning') : h < 18 ? RT('مساء الخير', 'Good afternoon') : RT('مساء الخير', 'Good evening'); }
 function teamOf(o) {
   const mine = FDR[o.id] && BY[FDR[o.id]];
-  return mine ? Object.assign({}, mine, { img: o.crest }) : { id: '', ar: o.shortName || o.name, en: o.shortName || o.name, c1: '#3b4a6b', c2: '#9fb0d6', code: (o.tla || '???').slice(0, 3), img: o.crest };
+  return mine ? Object.assign({}, mine, { img: o.crest }) : { id: '', ar: arTeam(o), en: o.shortName || o.name, c1: '#3b4a6b', c2: '#9fb0d6', code: (o.tla || '???').slice(0, 3), img: o.crest };
 }
 function normM(m) {
   const ft = (m.score && m.score.fullTime) || {};
@@ -625,7 +627,7 @@ function rangeData() {
 const myFd = () => new Set(visible().map(c => FD[c.id]).filter(Boolean));
 const mineOf = m => (FDR[m.hid] && BY[FDR[m.hid]]) || (FDR[m.aid] && BY[FDR[m.aid]]) || null;
 function tokenCard() {
-  return `<article class="panel rcard"><b>${RT('البيانات لم تصل بعد', 'Live data hasn’t arrived yet')}</b><p>${RT('تُضاف المباريات والنتائج والترتيب تلقائيًا من football-data وتُحدَّث كل ٢٠ دقيقة تقريبًا.', 'Fixtures, results and standings are added automatically from football-data and refresh about every 20 minutes.')}</p></article>`;
+  return `<article class="panel rcard"><b>${RT('البيانات لم تصل بعد', 'Live data hasn’t arrived yet')}</b><p>${RT('تُضاف المباريات والنتائج والترتيب تلقائيًا وتُحدَّث كل بضع دقائق.', 'Fixtures, results and standings are added automatically from football-data and refresh about every 20 minutes.')}</p></article>`;
 }
 const loadingCard = () => `<article class="panel rcard sk"><i></i><i></i><i></i></article>`;
 const errCard = () => `<article class="panel rcard"><b>${RT('تعذر الاتصال بمصدر البيانات', 'Couldn’t reach the data source')}</b><p>${RT('تحقق من اتصالك بالإنترنت وحاول مرة أخرى بعد قليل.', 'Check your connection or the token in Settings and try again shortly.')}</p></article>`;
@@ -719,18 +721,20 @@ function icsFor(id) {
 }
 function clubPage() {
   const c = BY[view.club];
-  if (![0, 1, 2, 3, 6].includes(view.tab)) view.tab = 0;
+  if (![0, 1, 2, 3, 4, 5, 6].includes(view.tab)) view.tab = 0;
   let html = clubPageOld();
   /* تبويبات حقيقية بس: الرئيسية، المباريات، النتائج، الحسابات */
-  html = html.replace(/<button role="tab" data-tab="([45])"[^>]*>[^<]*<\/button>/g, '');
   if (view.tab === 0) {
     const i = html.indexOf('<main class="pad">'), j = html.lastIndexOf('</main>');
     const A = c.acc;
-    const rows = [[I.news, ['أخبار النادي', 'Club news'], 3], [I.cal, ['جدول المباريات', 'Fixtures'], 1], [I.score, ['نتائج المباريات', 'Results'], 2]];
+    const rows = [[I.news, ['أخبار النادي', 'Club news'], 3], [I.cal, ['جدول المباريات', 'Fixtures'], 1], [I.score, ['نتائج المباريات', 'Results'], 2], [I.swap, ['الانتقالات', 'Transfers'], 5]];
     const body = statsStrip(c) + `<div class="list">${nextCard(c)}${newsTop(c)}
       <div class="panel">${rows.map(r => `<button class="rowlink" data-tab="${r[2]}"><span class="ic">${r[0]}</span><span>${r[1][ar() ? 0 : 1]}</span>${I.chev.replace('<svg', '<svg class="ch"')}</button>`).join('')}</div>
       ${A ? `<button class="accbar" data-tab="6">${crest(c)}<span style="flex:1"><b>${t('accounts')}</b></span>${I.chev.replace('<svg', '<svg class="ch"')}</button>` : ''}</div>`;
     html = html.slice(0, i) + '<main class="pad">' + body + html.slice(j);
+  } else if (view.tab === 4 || view.tab === 5) {
+    const i = html.indexOf('<main class="pad">'), j = html.lastIndexOf('</main>');
+    html = html.slice(0, i) + '<main class="pad">' + (view.tab === 5 ? trfList(c) : rumList(c)) + html.slice(j);
   } else if (view.tab === 3) {
     const i = html.indexOf('<main class="pad">'), j = html.lastIndexOf('</main>');
     html = html.slice(0, i) + '<main class="pad">' + newsList(c) + html.slice(j);
@@ -765,7 +769,7 @@ function matchesPage() {
       (past.length && f !== 'live' ? `<div class="day"><b>${RT('النتائج', 'Results')}</b> · ${RT('آخر ٣ أيام', 'last 3 days')}</div>${past.slice(0, f === 'all' ? 30 : 40).map(mRow).join('')}` : '');
     if (!body) body = `<p class="empty">${f === 'live' ? RT('لا توجد مباريات مباشرة الآن', 'No live matches right now') : RT('لا توجد مباريات في هذه الفترة', 'No matches in this period')}</p>`;
   }
-  return header(`<b style="font:700 20px 'Readex Pro',sans-serif">${t('tMatches')}</b>`) + `<main class="pad"><div class="seg mseg">${segs.map(s => `<button data-mf="${s[0]}" aria-pressed="${f === s[0]}">${s[1]}</button>`).join('')}</div>${body}${tok() ? `<p class="src">${RT('المصدر', 'Source')}: football-data.org</p>` : ''}</main>` + tabbar();
+  return header(`<b style="font:700 20px 'Readex Pro',sans-serif">${t('tMatches')}</b>`) + `<main class="pad"><div class="seg mseg">${segs.map(s => `<button data-mf="${s[0]}" aria-pressed="${f === s[0]}">${s[1]}</button>`).join('')}</div>${body}${tok() ? `<p class="src">${RT('تُحدَّث تلقائيًا', 'Updated automatically')}</p>` : ''}</main>` + tabbar();
 }
 /* أحداث الإضافات */
 document.addEventListener('click', e => {
@@ -784,8 +788,8 @@ function settings() {
   let html = settingsOld();
   const cut = lab => { const i = html.indexOf(lab); if (i < 0) return; const s = html.lastIndexOf('<section', i), e = html.indexOf('</section>', i) + 10; if (s >= 0 && e > 9) html = html.slice(0, s) + '@@' + html.slice(e); };
   cut(t('liveSec'));
-  const st = FDJ ? `<span style="color:#3ddc84">● ${RT('متصل', 'Connected')}</span> — ${RT('آخر تحديث', 'Last update')}: ${fDay(new Date(FDJ.at))} ${fTime(new Date(FDJ.at))}` : FDJ_ST === 'loading' ? RT('جارٍ التحقق…', 'Checking…') : RT('بانتظار أول تحديث من GitHub', 'Waiting for the first update from GitHub');
-  html = html.replace('@@', `<section class="card"><h2>${I.db}${t('liveSec')}</h2><p class="hint" style="margin:0">${st}</p><p class="hint" style="margin:8px 0 0">${RT('المصدر: football-data.org — تُحدَّث تلقائيًا كل ٢٠ دقيقة تقريبًا، والنتائج المباشرة متأخرة قليلًا.', 'Source: football-data.org — refreshes about every 20 minutes; live scores are slightly delayed on the free plan.')}</p></section>`);
+  const st = FDJ ? `<span style="color:#3ddc84">● ${RT('متصل', 'Connected')}</span> — ${RT('آخر تحديث', 'Last update')}: ${fDay(new Date(FDJ.at))} ${fTime(new Date(FDJ.at))}` : FDJ_ST === 'loading' ? RT('جارٍ التحقق…', 'Checking…') : RT('بانتظار أول تحديث', 'Waiting for the first update from GitHub');
+  html = html.replace('@@', `<section class="card"><h2>${I.db}${t('liveSec')}</h2><p class="hint" style="margin:0">${st}</p><p class="hint" style="margin:8px 0 0">${RT('تُحدَّث المباريات والترتيب تلقائيًا، والنتائج المباشرة كل ٣ دقائق أثناء المباريات.', 'Source: football-data.org — refreshes about every 20 minutes; live scores are slightly delayed on the free plan.')}</p></section>`);
   cut(t('data')); html = html.replace('@@', '');
   return html;
 }
@@ -960,6 +964,27 @@ document.addEventListener('click', e => {
 }, true);
 
 
+/* ============ v18: أسماء الفرق بالعربي (النسخة العربية بدون كلام إنجليزي) ============ */
+const TAR = {1:'كولن',2:'هوفنهايم',3:'باير ليفركوزن',4:'بوروسيا دورتموند',5:'بايرن ميونخ',6:'شالكه',7:'هامبورغ',10:'شتوتغارت',12:'فيردر بريمن',15:'ماينتس',16:'أوغسبورغ',17:'فرايبورغ',18:'مونشنغلادباخ',19:'آينتراخت فرانكفورت',28:'يونيون برلين',29:'بادربورن',
+57:'أرسنال',58:'أستون فيلا',61:'تشيلسي',62:'إيفرتون',63:'فولهام',64:'ليفربول',65:'مانشستر سيتي',66:'مانشستر يونايتد',67:'نيوكاسل',71:'سندرلاند',73:'توتنهام',
+77:'أتلتيك بلباو',78:'أتلتيكو مدريد',79:'أوساسونا',80:'إسبانيول',81:'برشلونة',82:'خيتافي',84:'ملقا',86:'ريال مدريد',87:'رايو فايكانو',88:'ليفانتي',90:'ريال بيتيس',92:'ريال سوسيداد',94:'فياريال',95:'فالنسيا',
+98:'ميلان',99:'فيورنتينا',100:'روما',102:'أتالانتا',103:'بولونيا',104:'كالياري',107:'جنوى',108:'إنتر ميلان',109:'يوفنتوس',110:'لاتسيو',112:'بارما',113:'نابولي',115:'أودينيزي',
+263:'ديبورتيفو ألافيس',285:'إلتشي',322:'هال سيتي',341:'ليدز يونايتد',349:'إيبسويتش تاون',351:'نوتنغهام فورست',354:'كريستال بالاس',397:'برايتون',402:'برينتفورد',454:'فينيسيا',470:'فروزينوني',471:'ساسولو',
+496:'ريو آفي',498:'سبورتنغ لشبونة',503:'بورتو',511:'تولوز',512:'بريست',516:'مارسيليا',519:'أوكسير',521:'ليل',522:'نيس',523:'ليون',524:'باريس سان جيرمان',525:'لوريان',529:'رين',531:'تروا',532:'أنجيه',533:'لوهافر',535:'لومان',546:'لانس',548:'موناكو',
+558:'سيلتا فيغو',559:'إشبيلية',560:'ديبورتيفو لاكورونيا',576:'ستراسبورغ',582:'إستوريل',583:'موريرينسي',586:'تورينو',610:'غلطة سراي',613:'فنربخشة',
+666:'تفينتي',670:'إكسلسيور',672:'فيليم الثاني',673:'هيرينفين',674:'آيندهوفن',675:'فينورد',676:'أوتريخت',677:'خرونينغن',678:'أياكس',680:'دن هاغ',682:'ألكمار',684:'زفوله',
+712:'أروكا',718:'غو أهد إيغلز',719:'إلفرسبيرغ',721:'لايبزيغ',851:'كلوب بروج',930:'سلافيا براغ',1044:'بورنموث',1045:'باريس إف سي',1076:'كوفنتري سيتي',1887:'شاختار دونيتسك',1899:'أيك أثينا',1903:'بنفيكا',
+1909:'كامبور',1912:'تيلستار',1915:'نيميخن',1920:'سيتارد',2016:'لينز',5335:'راسينغ سانتاندير',5527:'أكاديميكو فيسيو',5529:'ناسيونال',5530:'سانتا كلارا',5531:'فاماليكاو',5533:'جيل فيسنتي',5543:'فيتوريا غيماريش',5575:'ماريتيمو',5613:'براغا',
+5720:'فايكنغ',5721:'بودو غليمت',5890:'ليتشي',5911:'مونزا',6618:'كازا بيا',6806:'سبارتا روتردام',7397:'كومو',7509:'سلوفان براتيسلافا',7822:'ألفيركا',9136:'إستريلا أمادورا',10233:'صباح'};
+/* أي فريق جديد ما عندنا اسمه: نكتبه بالحروف العربية تقريبًا بدل ما يطلع إنجليزي */
+const TR1 = { a: 'ا', b: 'ب', c: 'ك', d: 'د', e: 'ي', f: 'ف', g: 'غ', h: 'ه', i: 'ي', j: 'ج', k: 'ك', l: 'ل', m: 'م', n: 'ن', o: 'و', p: 'ب', q: 'ك', r: 'ر', s: 'س', t: 'ت', u: 'و', v: 'ف', w: 'و', x: 'كس', y: 'ي', z: 'ز' };
+function translit(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(fc|cf|ac|sc|afc|cd|ud|sd)\b/g, '').trim()
+    .split(/\s+/).map(w => w.replace(/sh/g, 'ش').replace(/ch/g, 'تش').replace(/th/g, 'ث').replace(/ou|oo/g, 'و').replace(/ee/g, 'ي').replace(/[a-z]/g, (c, i) => (i === 0 && 'aeiou'.includes(c) ? 'أ' : TR1[c])).replace(/[^؀-ۿ]/g, '')).filter(Boolean).join(' ');
+}
+function arTeam(o) { return TAR[o.id] || translit(o.shortName || o.name) || o.shortName || o.name; }
+
+
 /* ============ v17: أخبار حقيقية — عناوين من Google News بالعربي (يجمعها GitHub كل ساعة) ============ */
 let NEWS = null;
 function loadNews() {
@@ -970,19 +995,79 @@ function loadNews() {
   }).catch(() => { if (!NEWS) NEWS = { clubs: {} }; });
 }
 setTimeout(() => { loadNews(); setInterval(loadNews, 10 * 60000); }, 0);
-const newsOf = c => (NEWS && NEWS.clubs && NEWS.clubs[c.id]) || [];
+const newsOf = (c, k) => (NEWS && NEWS.items && NEWS.items[k || 'news'] && NEWS.items[k || 'news'][c.id]) || [];
+/* المصادر المعتمدة فقط — أسماؤها بلغة الواجهة */
+const OUTN = { bbc: ['بي بي سي سبورت', 'BBC Sport'], sky: ['سكاي سبورتس', 'Sky Sports'], ath: ['ذا أثلتيك', 'The Athletic'], grd: ['الغارديان', 'The Guardian'],
+  marca: ['ماركا', 'Marca'], as: ['آس', 'AS'], md: ['موندو ديبورتيفو', 'Mundo Deportivo'], sport: ['سبورت', 'Sport'], relevo: ['ريليفو', 'Relevo'],
+  gds: ['لا غازيتا ديلو سبورت', 'La Gazzetta dello Sport'], cds: ['كورييري ديلو سبورت', 'Corriere dello Sport'], tts: ['توتو سبورت', 'Tuttosport'], skyit: ['سكاي سبورت إيطاليا', 'Sky Sport Italia'],
+  kicker: ['كيكر', 'kicker'], bild: ['بيلد / سبورت بيلد', 'BILD / SPORT BILD'], skyde: ['سكاي سبورت ألمانيا', 'Sky Sport DE'], equipe: ['ليكيب', 'L’Équipe'], rmc: ['آر إم سي سبورت', 'RMC Sport'], lp: ['لو باريزيان', 'Le Parisien'],
+  kooora: ['كووورة', 'Kooora'], yalla: ['يلا كورة', 'Yallakora'], filgoal: ['في الجول', 'FilGoal'], btolat: ['بطولات', 'Btolat'], jaz: ['الجزيرة نت', 'Al Jazeera'], arb: ['العربية', 'Al Arabiya'],
+  riyadiyah: ['الرياضية', 'Arriyadiyah'], riyadh: ['الرياض', 'Al Riyadh'], okaz: ['عكاظ', 'Okaz'], sabq: ['سبق', 'Sabq'], spa: ['واس', 'SPA'], bein: ['بي إن سبورتس', 'beIN Sports'],
+  qabas: ['القبس', 'Al-Qabas'], rai: ['الراي', 'Al Rai'], jarida: ['الجريدة', 'Al Jarida'], anba: ['الأنباء', 'Al Anba'], kuna: ['كونا', 'KUNA'] };
+const JRN = { 'David Ornstein': ['ديفيد أورنستين', 'https://x.com/David_Ornstein'], 'Fabrizio Romano': ['فابريزيو رومانو', 'https://linktr.ee/fabrizioromano'], 'Matteo Moretto': ['ماتيو موريتو', 'https://x.com/MatteMoretto'],
+  'Mario Cortegana': ['ماريو كورتيغانا', 'https://www.youtube.com/@MarioCorteganaYT'], 'Gianluca Di Marzio': ['جانلوكا دي مارزيو', 'https://sport.sky.it/autore/gianluca-di-marzio'], 'Florian Plettenberg': ['فلوريان بليتنبرغ', 'https://x.com/Plettigoal'],
+  'Christian Falk': ['كريستيان فالك', 'https://www.bild.de/autor/christian-falk'], 'Loïc Tanzi': ['لويك تانزي', 'https://x.com/Tanziloic'], 'Sacha Tavolieri': ['ساشا تافولييري', 'https://x.com/sachatavolieri'] };
+const nTitle = n => ar() ? (n.ta || n.t) : (n.l === 'en' ? n.t : (n.te || n.t));
+const nSrc = n => (OUTN[n.o] || [n.s || '', n.s || ''])[ar() ? 0 : 1];
 const nLink = (n, inner, cls) => `<a class="${cls}" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
 function newsTop(c) {
   const n = newsOf(c)[0]; if (!n) return '';
-  return nLink(n, `${crest(c)}<span class="brk">${RT('آخر الأخبار', 'Latest')}</span><h3>${esc(n.t)}</h3><small>${esc(n.s)}${n.d ? ' · ' + fAgo(n.d) : ''}</small>`, 'panel feat nlink');
+  return nLink(n, `${crest(c)}<span class="brk">${RT('آخر الأخبار', 'Latest')}</span><h3>${esc(nTitle(n))}</h3><small>${esc(nSrc(n))}${n.d ? ' · ' + fAgo(n.d) : ''}</small>`, 'panel feat nlink');
 }
 function newsList(c) {
   if (!NEWS) return loadingCard();
   const L = newsOf(c);
-  if (!L.length) return `<article class="panel rcard"><b>${RT('لا توجد أخبار حاليًا', 'No news right now')}</b><p>${RT('تُجمع عناوين الأخبار تلقائيًا كل ساعة من المواقع الرياضية العربية.', 'Headlines are collected automatically every hour from Arabic sports sites.')}</p></article>`;
-  return `<div class="list">${L.map((n, i) => i === 0 ? nLink(n, `${crest(c)}<span class="brk">${RT('آخر الأخبار', 'Latest')}</span><h3>${esc(n.t)}</h3><small>${esc(n.s)}${n.d ? ' · ' + fAgo(n.d) : ''}</small>`, 'panel feat nlink')
-    : nLink(n, `<h3>${esc(n.t)}</h3><div class="src"><span>${esc(n.s)}${n.d ? ' · ' + fAgo(n.d) : ''}</span><span>${RT('اقرأ ‹', 'Read ›')}</span></div>`, 'panel news nlink')).join('')}</div>
-  <p class="src">${RT('العناوين من المواقع الرياضية عبر Google News، والضغط يفتح الخبر في موقعه الأصلي.', 'Headlines via Google News; tapping opens the original site.')}</p>`;
+  if (!L.length) return `<article class="panel rcard"><b>${RT('لا توجد أخبار حاليًا', 'No news right now')}</b><p>${RT('تُجمع العناوين تلقائيًا كل ساعة من المصادر المعتمدة فقط.', 'Headlines are collected every hour from approved sources only.')}</p></article>`;
+  return `<div class="list">${L.map((n, i) => i === 0 ? nLink(n, `${crest(c)}<span class="brk">${RT('آخر الأخبار', 'Latest')}</span><h3>${esc(nTitle(n))}</h3><small>${esc(nSrc(n))}${n.d ? ' · ' + fAgo(n.d) : ''}</small>`, 'panel feat nlink')
+    : nLink(n, `<h3>${esc(nTitle(n))}</h3><div class="src"><span>${esc(nSrc(n))}${n.d ? ' · ' + fAgo(n.d) : ''}</span><span>${RT('اقرأ ‹', 'Read ›')}</span></div>`, 'panel news nlink')).join('')}</div>
+  <p class="src">${RT('من مصادر معتمدة فقط، والعناوين الأجنبية مترجمة آليًا، والضغط يفتح الخبر في موقعه الأصلي.', 'Approved sources only (BBC, Sky, Marca, L’Équipe and others); headlines auto-translated where needed; tap to open the original.')}</p>`;
+}
+
+
+/* ============ v18: الانتقالات الرسمية (صفحة موسم النادي بويكيبيديا) + الإشاعات (عناوين أخبار) ============ */
+let TRF = null;
+function loadTrf() {
+  fetch('data/transfers.json?v=' + Math.floor(Date.now() / 1800000), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    const ch = !TRF || (j && TRF.at !== j.at); TRF = j || { clubs: {} };
+    if (ch && typeof view !== 'undefined' && view.name === 'club' && view.tab === 5) render();
+  }).catch(() => { if (!TRF) TRF = { clubs: {} }; });
+}
+setTimeout(() => { loadTrf(); setInterval(loadTrf, 30 * 60000); }, 0);
+const POSA = { GK: ['حارس مرمى', 'Goalkeeper'], DF: ['مدافع', 'Defender'], MF: ['لاعب وسط', 'Midfielder'], FW: ['مهاجم', 'Forward'] };
+function trType(s) {
+  const x = (s || '').toLowerCase();
+  const M = [['loan return', 'عودة من إعارة', 'Loan return'], ['end of loan', 'عودة من إعارة', 'Loan return'], ['loan', 'إعارة', 'Loan'], ['free', 'انتقال حر', 'Free transfer'], ['end of contract', 'نهاية العقد', 'End of contract'], ['released', 'فسخ العقد', 'Released'], ['mutual', 'فسخ بالتراضي', 'Mutual agreement'], ['retire', 'اعتزال', 'Retired'], ['promot', 'تصعيد من الأكاديمية', 'Promoted'], ['transfer', 'انتقال نهائي', 'Transfer'], ['undisclosed', 'انتقال نهائي', 'Transfer']];
+  const m = M.find(k => x.includes(k[0])); return m ? (ar() ? m[1] : m[2]) : (ar() ? 'انتقال' : (s || 'Transfer'));
+}
+const MON = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+function trDate(s) {
+  const m = /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec(s || ''); if (!m || !MON[m[2].toLowerCase()]) return '';
+  return new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long' }).format(new Date(+m[3], MON[m[2].toLowerCase()] - 1, +m[1]));
+}
+function trRow(x, dir) {
+  const who = ar() ? (x.na || translit(x.ne)) : x.ne, club = ar() ? (x.ca || translit(x.ct)) : x.ct;
+  const pos = POSA[x.p] ? POSA[x.p][ar() ? 0 : 1] : '';
+  const sub = [dir === 'in' ? RT('من ', 'from ') + club : RT('إلى ', 'to ') + club, pos].filter(s => s && s.trim() !== RT('من', 'from') && s.trim() !== RT('إلى', 'to')).join(' · ');
+  return `<article class="panel tr"><span class="arrow ${dir}">${dir === 'in' ? I.inA : I.outA}</span><div><b>${esc(who)}</b><div class="hint" style="margin:2px 0 0">${esc(sub)}</div></div><span class="val">${esc(trType(x.t))}${trDate(x.d) ? `<br><small>${esc(trDate(x.d))}</small>` : ''}</span></article>`;
+}
+/* سطر المصدر: الصحيفة + الصحفي (برابط حسابه) */
+function srcLine(n) {
+  const J = n.j && JRN[n.j];
+  return `<div class="src"><span>${esc(nSrc(n))}${J ? ` · <a class="jr" href="${esc(J[1])}" target="_blank" rel="noopener noreferrer">${esc(ar() ? J[0] : n.j)} ↗</a>` : ''}${n.d ? ' · ' + fAgo(n.d) : ''}</span><a class="rd" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">${RT('المصدر ‹', 'Source ›')}</a></div>`;
+}
+function trfList(c) {
+  if (!NEWS) return loadingCard();
+  const L = newsOf(c, 'trf');
+  if (!L.length) return `<article class="panel rcard"><b>${RT('لا توجد صفقات رسمية من المصادر المعتمدة حاليًا', 'No official deals from the approved sources yet')}</b><p>${RT('تُحدَّث تلقائيًا كل ساعة.', 'Refreshes automatically every hour.')}</p></article>`;
+  return `<div class="meta"><span class="pill ok">✓ ${RT('صفقات هذا الموسم', 'This season’s deals')}</span></div><div class="list">${L.map(n => `<article class="panel news"><h3>${esc(nTitle(n))}</h3>${srcLine(n)}</article>`).join('')}</div>
+  <p class="src">${RT('من مصادر معتمدة فقط، والعناوين الأجنبية مترجمة آليًا.', 'Approved sources only; headlines auto-translated where needed.')}</p>`;
+}
+function rumList(c) {
+  if (!NEWS) return loadingCard();
+  const L = newsOf(c, 'rum');
+  if (!L.length) return `<article class="panel rcard"><b>${RT('لا توجد إشاعات من المصادر المعتمدة حاليًا', 'No rumours from the approved sources right now')}</b></article>`;
+  return `<div class="meta"><span class="pill">⚠ ${RT('إشاعات غير مؤكدة', 'Unconfirmed rumours')}</span></div><div class="list">${L.map(n => `<article class="panel news rum"><span class="pill" style="margin-bottom:8px">${RT('غير مؤكدة', 'Unconfirmed')}</span><h3>${esc(nTitle(n))}</h3>${srcLine(n)}</article>`).join('')}</div>
+  <p class="src">${RT('هذه أخبار غير مؤكدة من صحف وصحفيين معتمدين، وقد لا تتم.', 'Unconfirmed reports from approved outlets and journalists; they may not happen.')}</p>`;
 }
 
 
@@ -1113,7 +1198,7 @@ function liveMatches(c, past) {
   const r = fdGet(path); if (!r) return LIVEERR['fd:' + path] === 'err' ? 'err' : null;
   let ms = (r.d.matches || []).map(m => {
     const home = m.homeTeam.id === id, o = home ? m.awayTeam : m.homeTeam, mine = FDR[o.id] && BY[FDR[o.id]];
-    const opp = mine ? Object.assign({}, mine, { img: o.crest }) : { id: 'x' + o.id, ar: o.shortName || o.name, en: o.shortName || o.name, c1: '#3b4a6b', c2: '#9fb0d6', code: (o.tla || '???').slice(0, 3), img: o.crest };
+    const opp = mine ? Object.assign({}, mine, { img: o.crest }) : { id: 'x' + o.id, ar: arTeam(o), en: o.shortName || o.name, c1: '#3b4a6b', c2: '#9fb0d6', code: (o.tla || '???').slice(0, 3), img: o.crest };
     const ft = m.score && m.score.fullTime || {};
     return { opp, home, date: new Date(m.utcDate), comp: COMP[m.competition.code] || [m.competition.name, m.competition.name], gf: home ? ft.home : ft.away, ga: home ? ft.away : ft.home, at: r.at };
   });
@@ -1287,7 +1372,7 @@ function matchCard(c, m, past) {
 function clubPageOld() {
   const c = BY[view.club], fav = S.fav.includes(c.id), ORD = [0, 3, 1, 2, 5, 4, 6], LAB = [['الرئيسية', 'Home'], ['المباريات', 'Fixtures'], ['النتائج', 'Results'], ['الأخبار', 'News'], ['الإشاعات', 'Rumours'], ['الانتقالات', 'Transfers'], ['الحسابات الرسمية', 'Official accounts']];
   const top = `<div class="htop"><button class="ib" data-a="back" aria-label="${t('back')}">${I.back}</button><span style="display:flex;gap:6px"><button class="ib" data-pin="${c.id}" aria-label="${t('pinIt')}" style="color:${S.pin === c.id ? 'var(--gold)' : ''}">${I.pin}</button><button class="ib" data-fav="${c.id}" aria-label="${t('favs')}" style="color:${fav ? 'var(--gold)' : ''}">${fav ? I.star : I.starO}</button></span></div>`;
-  const hero = `<section class="hero">${crest(c)}<h1>${esc(nm(c))}</h1><p>${esc(ar() ? c.en : c.ar)}</p>${S.pin === c.id ? `<span class="pin" aria-pressed="true">${I.pin}${t('pinned')}</span>` : ''}</section>`;
+  const hero = `<section class="hero">${crest(c)}<h1>${esc(nm(c))}</h1><p>${esc((LEAGUES[c.lg] || [ar() ? c.cAr : c.cEn, ar() ? c.cAr : c.cEn])[ar() ? 0 : 1])}</p>${S.pin === c.id ? `<span class="pin" aria-pressed="true">${I.pin}${t('pinned')}</span>` : ''}</section>`;
   const tb = `<nav class="ctabs" role="tablist">${ORD.map(i => `<button role="tab" data-tab="${i}" aria-selected="${view.tab === i}">${LAB[i][ar() ? 0 : 1]}</button>`).join('')}</nav>`;
   let body = ''; const k = view.tab;
   if (k === 0) {
