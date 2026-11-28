@@ -882,6 +882,7 @@ document.addEventListener('click', e => {
     if (!m || !canPredict(m)) { toast(RT('بدت المباراة — التوقع تقفل', 'Kick-off passed — locked')); PSHEET = null; drawPred(); render(); return; }
     if (v === 'del') delete preds()[PSHEET.id];
     else preds()[PSHEET.id] = { h: PSHEET.h, a: PSHEET.a, date: m.utcDate, at: Date.now() };
+    fbPick(PSHEET.id, v === 'del' ? null : preds()[PSHEET.id]);
     save(); toast(v === 'del' ? RT('انمسح التوقع', 'Pick removed') : RT('تم! توقعك انحفظ 🎯', 'Saved! 🎯')); PSHEET = null; drawPred(); render(); return;
   }
   const [k, d] = v.split(':'); PSHEET[k] = Math.max(0, Math.min(15, PSHEET[k] + +d)); drawPred();
@@ -914,7 +915,7 @@ function predsPage() {
 let LBD = window.__LB || null, LBOPEN = false;
 const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1);
 function lbCard() {
-  if (!LBD || !LBD.length) return `<article class="panel rcard lbx"><b>🏆 ${RT('ترتيب المتوقعين', 'Top predictors')}</b><p>${RT('أول ٣ بالموقع يطلعون هني، وتضغط وتشوف أول ١٠. يبدأ لما نشغّل الحسابات بالإيميل.', 'The site’s top 3 show here; tap for the top 10. Starts once email accounts are on.')}</p></article>`;
+  if (!LBD || !LBD.length) return `<article class="panel rcard lbx"><b>🏆 ${RT('ترتيب المتوقعين', 'Top predictors')}</b><p>${RT('أول ٣ بالموقع يطلعون هني، وتضغط وتشوف أول ١٠. الترتيب يبدأ أول ما تخلص مباريات فيها توقعات.', 'The site’s top 3 show here; tap for the top 10. It starts once predicted matches finish.')}</p></article>`;
   const t = LBD.slice(0, 3), ord = [1, 0, 2].filter(i => t[i]);
   return `<button class="panel lbc" data-lb="open"><div class="lbh"><b>🏆 ${RT('ترتيب المتوقعين', 'Top predictors')}</b><small>${RT('أول ١٠ ‹', 'Top 10 ›')}</small></div>
   <div class="pod">${ord.map(i => `<div class="pd p${i + 1}"><span class="md">${medal(i)}</span><b>${esc(t[i].n)}</b><em>${t[i].p} ${RT('نقطة', 'pts')}</em><i></i></div>`).join('')}</div></button>`;
@@ -932,6 +933,85 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-lb]'); if (!t) return;
   e.preventDefault(); e.stopPropagation(); LBOPEN = t.dataset.lb === 'open'; drawLB();
 }, true);
+
+
+/* ============ v16: حسابات Firebase — الاسم، مزامنة التوقعات، ترتيب الموقع ============ */
+const FB_DB = 'https://club-brief-default-rtdb.europe-west1.firebasedatabase.app';
+const isMail = () => !!(S.acct && S.acct.type === 'email' && S.acct.uid);
+/* توكن الدخول: يتجدد تلقائيًا قبل ما يخلص */
+async function fbTok() {
+  const a = S.acct; if (!a || !a.rt) return null;
+  if (a.tok && a.exp && a.exp > Date.now() + 60000) return a.tok;
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB_KEY, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.rt) });
+  if (!r.ok) return null;
+  const j = await r.json();
+  a.tok = j.id_token; a.rt = j.refresh_token || a.rt; a.exp = Date.now() + (+j.expires_in || 3600) * 1000; save();
+  return a.tok;
+}
+async function fbReq(path, method, body) {
+  const tk = await fbTok(); if (!tk) throw new Error('auth');
+  const r = await fetch(FB_DB + '/' + path + '.json?auth=' + tk, { method: method || 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error('db ' + r.status);
+  return r.json();
+}
+/* بعد الدخول: نجيب الاسم والتوقعات من الحساب ونرفع توقعات الجهاز اللي ما بدت مبارياتها */
+async function fbBoot(fresh) {
+  if (!isMail()) return;
+  try {
+    const u = (await fbReq('users/' + S.acct.uid)) || {};
+    if (u.name) { S.acct.name = u.name; delete S.acct.needName; } else S.acct.needName = true;
+    const P = preds(), R = u.picks || {};
+    Object.keys(R).forEach(id => { const x = R[id], m = rawM(id); P[id] = { h: x.h, a: x.a, date: (m && m.utcDate) || (P[id] && P[id].date) || new Date(x.at).toISOString(), at: x.at }; });
+    for (const id of Object.keys(P)) { const m = rawM(id); if (!R[id] && m && notStarted(m)) await fbPick(id, P[id], true); }
+    save();
+  } catch (e) { if (fresh && !S.acct.name) S.acct.needName = true; }
+}
+/* حفظ أو مسح توقع على الحساب — الوقت ينحط من سيرفر Firebase نفسه */
+async function fbPick(id, p, quiet) {
+  if (!isMail()) return;
+  try {
+    if (!p) await fbReq('users/' + S.acct.uid + '/picks/' + id, 'DELETE');
+    else await fbReq('users/' + S.acct.uid + '/picks/' + id, 'PUT', { h: p.h, a: p.a, at: { '.sv': 'timestamp' } });
+  } catch (e) { if (!quiet) toast(RT('ما قدرنا نحفظ التوقع على حسابك، تأكد من النت', 'Couldn’t sync your pick — check your connection')); }
+}
+/* صفحة اختيار الاسم اللي يطلع بالترتيب */
+let NV = { err: '', busy: false };
+function nameGate() {
+  return `<div class="splash gate" id="splash"><div class="swm">${wordmark(true)}</div><h2 class="gt">${RT('اختار اسمك', 'Pick your name')}</h2>
+  <div class="gform"><label><span>${RT('الاسم اللي يطلع بترتيب المتوقعين', 'Name shown on the leaderboard')}</span><input id="fbname" maxlength="20" autocomplete="nickname" value="${esc(S.acct.name || '')}" placeholder="${RT('مثال: بو فهد', 'e.g. Abu Fahad')}"></label>
+  ${NV.err ? `<p class="gerr">${esc(NV.err)}</p>` : ''}
+  <button class="gbtn pri" type="button" data-fbn="save"${NV.busy ? ' disabled' : ''}>${NV.busy ? RT('لحظة…', 'One moment…') : RT('يلا نبدأ', 'Let’s go')}</button>
+  <p class="gnote">${RT('من ٢ إلى ٢٠ حرف. تقدر تغيّره بعدين من الإعدادات.', '2–20 characters. You can change it later in settings.')}</p></div></div>`;
+}
+async function saveName() {
+  const v = (document.getElementById('fbname')?.value || '').trim().replace(/\s+/g, ' ');
+  if (v.length < 2 || v.length > 20) { NV.err = RT('الاسم لازم من ٢ إلى ٢٠ حرف.', 'Name must be 2–20 characters.'); render(); return; }
+  NV = { err: '', busy: true }; render();
+  try { await fbReq('users/' + S.acct.uid + '/name', 'PUT', v); S.acct.name = v; const first = S.acct.needName; delete S.acct.needName; save(); NV = { err: '', busy: false }; toast(first ? RT('أهلًا ' + v + '! دخلت بحسابك', 'Welcome ' + v + '!') : RT('تغيّر اسمك', 'Name updated')); fromHash(); }
+  catch (e) { NV = { err: RT('ما قدرنا نحفظ الاسم، جرّب مرة ثانية.', 'Couldn’t save the name, try again.'), busy: false }; render(); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-fbn]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.fbn === 'save') saveName();
+  else if (t.dataset.fbn === 'edit') { S.acct.needName = true; NV = { err: '', busy: false }; render(); }
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fbname') { e.preventDefault(); saveName(); } });
+/* بطاقة الحساب بالإعدادات: الاسم + تغييره */
+const _acctCard = acctCard;
+acctCard = () => { const h = _acctCard(); if (!isMail()) return h; return h.replace('</p>', `</p><p class="hint" style="margin:-4px 0 10px">${RT('اسمك بالترتيب: ', 'Leaderboard name: ')}<b>${esc(S.acct.name || '—')}</b> <button class="lnk" data-fbn="edit" style="background:none;border:0;color:var(--kt,var(--acc));font:inherit;text-decoration:underline;cursor:pointer">${RT('غيّره', 'Change')}</button></p>`); };
+/* ترتيب الموقع: يقراه أي أحد، والـ GitHub Action هو اللي يحسبه من النتايج الحقيقية */
+async function loadLB() {
+  try {
+    const r = await fetch(FB_DB + '/leaderboard.json'); if (!r.ok) return;
+    const j = await r.json(); const top = j && Array.isArray(j.top) ? j.top.filter(Boolean) : null;
+    if (top && JSON.stringify(top) !== JSON.stringify(LBD)) { LBD = top; window.__LB = top; if (view && view.name === 'preds' && !document.getElementById('psheet')) render(); }
+  } catch (e) { }
+}
+/* الضيف: نذكره إنه لازم يسجل عشان يدخل الترتيب */
+const _lbCard = lbCard;
+lbCard = () => _lbCard() + (isMail() ? '' : `<article class="panel rcard lbx"><b>🔐 ${RT('تبي تدخل الترتيب؟', 'Want to be ranked?')}</b><p>${RT('توقعات الضيف تنحفظ على هالجهاز بس. سجّل بالإيميل عشان تنحسب نقاطك بترتيب الموقع.', 'Guest picks stay on this device. Sign in with email to get ranked.')}</p><button class="btn" data-gdo="email2" style="height:42px;margin-top:8px;width:100%">${RT('الدخول بالإيميل', 'Sign in with email')}</button></article>`);
+setTimeout(() => { loadLB(); setInterval(loadLB, 180000); if (isMail()) fbBoot(false).then(() => { if (S.acct && S.acct.needName) render(); }); }, 0);
 
 
 /* ============ نصوص إضافية v3 ============ */
@@ -1219,7 +1299,7 @@ function splash(first) {
 
 /* ============ صفحة الدخول: إيميل أو ضيف ============ */
 /* مفتاح Firebase الخاص بملخص (مشروع مستقل عن أقنعني) — لما ينحط، الدخول بالإيميل يشتغل فعليًا */
-const FB_KEY = '';
+const FB_KEY = 'AIzaSyD483W5dceCTHwALO5wkLlWe_lEDcZjH-M';
 const GT = (a, e) => (ar() ? a : e);
 let GV = { step: 'choose', email: '', err: '', busy: false };
 function gate() {
@@ -1273,8 +1353,8 @@ async function gateDo(k) {
     const j = await fbAuth(k, em, pw);
     GV.busy = false;
     if (k === 'reset') { toast(GT('أرسلنا لك رابط تغيير كلمة السر على إيميلك', 'We emailed you a reset link')); render(); return; }
-    S.acct = { type: 'email', email: j.email || em, uid: j.localId, rt: j.refreshToken, at: Date.now() }; save();
-    GV = { step: 'choose', email: '', err: '', busy: false }; toast(GT('أهلًا! دخلت بحسابك', 'Welcome! You’re signed in')); fromHash();
+    S.acct = { type: 'email', email: j.email || em, uid: j.localId, rt: j.refreshToken, tok: j.idToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, at: Date.now() }; save();
+    GV = { step: 'choose', email: '', err: '', busy: false }; await fbBoot(true); if (S.acct && S.acct.needName) { render(); return; } toast(GT('أهلًا! دخلت بحسابك', 'Welcome! You’re signed in')); fromHash();
   } catch (e) { GV.busy = false; GV.err = e.message; render(); }
 }
 function acctCard() {
@@ -1356,7 +1436,7 @@ function render(keepFocus) {
   document.title = 'Club Brief';
   applyClubTheme(); CN = 0; document.documentElement.dataset.style = S.style || 'c';
   const f = keepFocus && document.activeElement && document.activeElement.id, pos = f ? document.activeElement.selectionStart : 0;
-  app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : home();
+  app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : S.acct.needName ? nameGate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : home();
   if (f) { const el = document.getElementById(f); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { } } }
 }
 function fromHash() {
