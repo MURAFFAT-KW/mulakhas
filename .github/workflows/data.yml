@@ -1,0 +1,64 @@
+name: update-data
+on:
+schedule:
+- cron: '*/20 * * * *'
+workflow_dispatch:
+permissions:
+contents: write
+concurrency:
+group: data
+cancel-in-progress: true
+jobs:
+fetch:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+- name: Fetch football-data
+env:
+FD_TOKEN: ${{ secrets.FD_TOKEN }}
+run: |
+python3 - <<'PY'
+import json, os, time, datetime as dt, urllib.request
+tok = os.environ['FD_TOKEN'].strip()
+d = dt.date.today()
+a = (d - dt.timedelta(days=40)).isoformat()
+b = (d + dt.timedelta(days=21)).isoformat()
+def tm(t):
+return {k: t.get(k) for k in ('id', 'name', 'shortName', 'tla', 'crest')}
+def slim(m):
+return {'id': m['id'], 'utcDate': m['utcDate'], 'status': m['status'], 'minute': m.get('minute'),
+'homeTeam': tm(m['homeTeam']), 'awayTeam': tm(m['awayTeam']),
+'competition': {'code': m['competition']['code'], 'name': m['competition']['name']},
+'score': {'fullTime': m['score']['fullTime']}}
+def get(p):
+r = urllib.request.Request('https://api.football-data.org/v4/' + p, headers={'X-Auth-Token': tok})
+return json.load(urllib.request.urlopen(r, timeout=30))
+try:
+old = json.load(open('data/fd.json'))
+except Exception:
+old = {}
+out = {'at': int(time.time() * 1000), 'comps': json.loads(json.dumps(old.get('comps', {})))}
+for c in ['PL', 'PD', 'SA', 'BL1', 'FL1', 'DED', 'PPL', 'CL']:
+e = out['comps'].get(c, {})
+try:
+e['matches'] = [slim(m) for m in get('competitions/%s/matches?dateFrom=%s&dateTo=%s' % (c, a, b)).get('matches', [])]
+except Exception as x:
+print(c, 'matches', x)
+time.sleep(6.5)
+if c != 'CL':
+try:
+e['standings'] = get('competitions/%s/standings' % c).get('standings', [])
+except Exception as x:
+print(c, 'standings', x)
+time.sleep(6.5)
+out['comps'][c] = e
+if out['comps'] != old.get('comps'):
+os.makedirs('data', exist_ok=True)
+json.dump(out, open('data/fd.json', 'w'), separators=(',', ':'))
+PY
+- name: Save
+run: |
+git config user.name "club-brief-bot"
+git config user.email "bot@users.noreply.github.com"
+git add data/fd.json
+git diff --cached --quiet || (git commit -m "update data" && git push)
