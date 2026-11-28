@@ -324,6 +324,21 @@ jobs:
                 'juv': 'it', 'acm': 'it', 'int': 'it', 'nap': 'it', 'rom': 'it', 'ata': 'it', 'bay': 'de', 'bvb': 'de', 'b04': 'de', 'rbl': 'de', 'psg': 'fr', 'om': 'fr', 'mon': 'fr',
                 'aja': 'gb', 'ben': 'gb', 'por': 'gb', 'gal': 'gb', 'hil': 'ar', 'nas': 'ar', 'itt': 'ar', 'kwt': 'ar', 'qad': 'ar', 'arb': 'ar'}
           QN = dict(NEWSEN, rma='Real Madrid', fcb='Barcelona', atm='Atlético', ath='Athletic Club', int='Inter', bay='Bayern', psg='PSG', om='OM', b04='Leverkusen', juv='Juventus', acm='Milan', nap='Napoli', rom='Roma', ata='Atalanta')
+          KW = {'rma': ['real madrid', 'madrid', 'madridista', 'bernabeu'], 'fcb': ['barcelona', 'barca', 'barça', 'blaugrana', 'culé'], 'atm': ['atletico', 'atlético', 'atleti', 'simeone'],
+                'sev': ['sevilla'], 'vil': ['villarreal'], 'rso': ['real sociedad', 'la real'], 'ath': ['athletic', 'bilbao'], 'ars': ['arsenal', 'gunners', 'arteta'], 'liv': ['liverpool', 'anfield', 'slot'],
+                'mun': ['manchester united', 'man utd', 'man united', 'old trafford'], 'mci': ['manchester city', 'man city', 'guardiola', 'etihad'], 'che': ['chelsea', 'blues', 'stamford bridge'],
+                'tot': ['tottenham', 'spurs'], 'new': ['newcastle', 'magpies'], 'avl': ['aston villa', 'villa'], 'juv': ['juventus', 'juve', 'bianconeri'], 'acm': ['milan', 'rossoneri'],
+                'int': ['inter', 'nerazzurri'], 'nap': ['napoli', 'azzurri'], 'rom': ['roma', 'giallorossi'], 'ata': ['atalanta', 'dea'], 'bay': ['bayern', 'fc bayern', 'münchen', 'munich'],
+                'bvb': ['dortmund', 'bvb', 'borussia'], 'b04': ['leverkusen', 'werkself', 'bayer'], 'rbl': ['leipzig', 'rb leipzig'], 'psg': ['psg', 'paris saint-germain', 'paris sg', 'parisien', 'paris'],
+                'om': ['marseille', 'om ', "l'om", 'olympique de marseille'], 'mon': ['monaco', 'asm'], 'aja': ['ajax'], 'ben': ['benfica'], 'por': ['porto'], 'gal': ['galatasaray'],
+                'hil': ['الهلال'], 'nas': ['النصر'], 'itt': ['الاتحاد', 'العميد'], 'kwt': ['الكويت', 'العميد'], 'qad': ['القادسية', 'الملكي'], 'arb': ['العربي', 'الأخضر']}
+          KWT = {'rum': ['transfer', 'linked', 'talks', 'bid', 'interest', 'target', 'move', 'deal', 'swoop', 'approach', 'here we go', 'fichaje', 'interés', 'interes', 'negoci', 'oferta', 'mercado', 'calciomercato', 'trattativa', 'interesse', 'offerta', 'mercato', 'wechsel', 'angebot', 'transfert', 'intérêt', 'offre', 'piste', 'مفاوضات', 'اهتمام', 'يقترب', 'عرض', 'يستهدف', 'صفقة', 'التعاقد', 'انتقال'],
+                 'trf': ['official', 'confirmed', 'completes', 'signs', 'signed', 'joins', 'new deal', 'contract', 'oficial', 'ficha', 'fichaje', 'firma', 'renueva', 'ufficiale', 'ufficializza', 'firma', 'offiziell', 'verpflichtet', 'unterschreibt', 'perfekt', 'vertrag', 'officiel', 'signe', "s'engage", 'prolonge', 'رسميًا', 'رسميا', 'يعلن', 'يضم', 'التعاقد', 'يوقع', 'تجديد']}
+          def norm(t): return unicodedata.normalize('NFKD', (t or '').lower()).encode('ascii', 'ignore').decode() + ' ' + (t or '').lower()
+          def relevant(x, cid, kind):
+              t = ' ' + norm(x['t']) + ' '
+              if not any(k in t for k in KW.get(cid, [])): return False
+              return kind == 'news' or any(k in t for k in KWT[kind])
           def outlet_of(src_url, src_name):
               h = (urllib.parse.urlparse(src_url or '').hostname or '').lower(); n = (src_name or '').lower()
               for k, (_, doms, must) in OUTLETS.items():
@@ -353,15 +368,16 @@ jobs:
                   for kind, win in (('trf', 'when:150d'), ('rum', 'when:14d'), ('news', 'when:3d')):
                       items = []
                       for ed in eds:
-                          q = ('%s %s %s %s' if ed == 'ar' else '"%s" %s %s %s') % (name, WORDS[kind][ed] if kind != 'news' else '', site_q([ed]), win)
+                          q = ('%s %s %s' if ed == 'ar' else '"%s" %s %s') % (name, WORDS[kind][ed] if kind != 'news' else '', win)  # بدون site: (يخرب البحث) — نفلتر المصادر بعدين
                           try: items += gnews(q, ed)
                           except Exception as x: print('gnews', cid, kind, ed, x)
                           time.sleep(1)
                       if kind == 'rum' and cc != 'ar':  # أخبار الصحفيين المعتمدين عن النادي
-                          try: items += [x for x in gnews('"%s" (%s) %s' % (name, ' OR '.join('"%s"' % j for j in JOURN), win), 'gb')]
+                          try: items += [dict(x, j=x['j']) for x in gnews('"%s" transfer (%s) %s' % (name, ' OR '.join('"%s"' % j for j in JOURN), win), 'gb')]
                           except Exception as x: print('journ', cid, x)
                           time.sleep(1)
                       seen, keep = set(), []
+                      items = [x for x in items if relevant(x, cid, kind)]
                       for x in sorted(items, key=lambda x: -x['d']):
                           k = x['t'][:50].lower()
                           if k in seen or any(x['u'] == y['u'] for kk in ('trf', 'rum') if kk != kind and kk in res for y in res[kk].get(cid, [])): continue
