@@ -308,6 +308,24 @@ html[data-app=light] .gnote{text-shadow:0 0 10px #fff,0 0 4px #fff;opacity:.95!i
 .mr .lose{opacity:.5}
 .src{text-align:center;color:var(--mute);font-size:12px;margin:14px 0 0}
 .splash .qi{grid-template-columns:repeat(3,minmax(0,1fr))!important;width:min(300px,100%)!important}
+
+/* v14 — هوية النادي على صفحة النادي */
+html[data-club]{--bg:var(--kbg)}
+html[data-club] body{background:var(--kbg)}
+html[data-club] #bg{background:radial-gradient(130% 50% at 50% -8%,color-mix(in srgb,var(--kglow) 40%,transparent),transparent 65%),var(--kbg)!important}
+html[data-club] #bg i{display:none}
+html[data-club] .hero:before{background:linear-gradient(180deg,color-mix(in srgb,var(--kbg) 35%,transparent),color-mix(in srgb,var(--kbg) 55%,transparent) 55%,var(--kbg) 100%),linear-gradient(180deg,color-mix(in srgb,var(--kglow) 35%,transparent),transparent 60%)!important}
+html[data-club] .ctabs{background:linear-gradient(var(--kbg) 70%,transparent)}
+html[data-club] .ctabs button{background:var(--kcard);border-color:var(--kedge)}
+html[data-club] .ctabs button[aria-selected=true],html[data-club] .btn.cal,html[data-club] .tabbar button[aria-current=page]{background:var(--k1)!important;color:var(--kt)!important;border-color:transparent;box-shadow:0 10px 24px -12px var(--k1)!important}
+html[data-club] .panel,html[data-club] .st,html[data-club] .mrow,html[data-club] .sa{background:var(--kcard)!important;border-color:var(--kedge)!important}
+html[data-club] .st b,html[data-club] .cd b{color:var(--kh)}
+html[data-club] .cd span{background:color-mix(in srgb,var(--k1) 16%,transparent);border-color:color-mix(in srgb,var(--k1) 45%,transparent)}
+html[data-club] .rowlink .ic{color:var(--kh);background:color-mix(in srgb,var(--k1) 14%,transparent)}
+html[data-club] .accbar{background:var(--k1);color:var(--kt);box-shadow:0 14px 30px -14px var(--k1)}
+html[data-club] .tabbar{border-color:var(--kedge)}
+html[data-club] .htop .ib{background:color-mix(in srgb,var(--kbg) 55%,transparent);border-color:var(--kedge)}
+html[data-club] .hero:after{content:"";position:absolute;inset:0;z-index:-2;background:var(--ktone);mix-blend-mode:color;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -707,6 +725,40 @@ function settings() {
   return html;
 }
 
+/* ============ هوية النادي: الصفحة كلها بلونين النادي الرسميين، كأنك بموقعه الرسمي ============ */
+/* [اللون الأساسي، اللون الثاني] */
+const BRAND = { rma: ['#ffffff', '#0a0a0a'], fcb: ['#a50044', '#004d98'], atm: ['#cb3524', '#ffffff'], ars: ['#ef0107', '#ffffff'], liv: ['#c8102e', '#ffffff'], mun: ['#da291c', '#0a0a0a'],
+  mci: ['#6cabdd', '#ffffff'], che: ['#034694', '#ffffff'], tot: ['#ffffff', '#132257'], juv: ['#0a0a0a', '#ffffff'], acm: ['#fb090b', '#0a0a0a'], int: ['#0068a8', '#0a0a0a'],
+  bay: ['#dc052d', '#ffffff'], bvb: ['#fde100', '#0a0a0a'], psg: ['#004170', '#da291c'], sev: ['#ffffff', '#d71920'], vil: ['#ffe667', '#005187'], rso: ['#0067b1', '#ffffff'],
+  ath: ['#ee2523', '#ffffff'], new: ['#0a0a0a', '#ffffff'], avl: ['#670e36', '#95bfe5'], nap: ['#12a0d7', '#ffffff'], rom: ['#8e1f2f', '#f0bc42'], ata: ['#1e71b8', '#0a0a0a'],
+  b04: ['#e32221', '#0a0a0a'], rbl: ['#dd0741', '#ffffff'], om: ['#2faee0', '#ffffff'], mon: ['#e7322f', '#ffffff'], aja: ['#d2122e', '#ffffff'], ben: ['#e83030', '#ffffff'],
+  por: ['#003c8f', '#ffffff'], gal: ['#a90432', '#fdb912'], hil: ['#005baa', '#ffffff'], nas: ['#fcd116', '#1d4e9e'], itt: ['#fcd116', '#0a0a0a'] };
+function applyClubTheme() {
+  applyClubThemeOld();
+  const H = document.documentElement, st = H.style, c = view.name === 'club' && S.lang ? BY[view.club] : null;
+  const K = ['--k1', '--k2', '--kt', '--kh', '--kbg', '--kcard', '--kedge', '--kglow', '--ktone'];
+  if (!c) { delete H.dataset.club; K.forEach(k => st.removeProperty(k)); return; }
+  const dark = H.dataset.app !== 'light';
+  const [P, S2] = BRAND[c.id] || [c.c1, c.c2];
+  const lo = lum(P) <= lum(S2) ? P : S2, hi = lo === P ? S2 : P;       /* الغامق والفاتح من اللونين */
+  const bothDark = lum(hi) < .45;
+  let bg, acc;
+  if (dark) {
+    bg = lum(lo) < .06 ? '#0b0b0c' : mixc(lo, '#000000', bothDark ? .55 : .5);
+    acc = bothDark ? (lo === P ? S2 : P) : hi;                         /* الثاني يصير لون الأزرار */
+    if (bothDark && lum(acc) < .18) acc = mixc(acc, '#ffffff', .25);
+  } else {
+    bg = lum(hi) > .92 ? '#ffffff' : mixc(hi, '#ffffff', bothDark ? .9 : .72);
+    acc = bothDark ? P : lo;
+  }
+  const kt = lum(acc) > .6 ? '#0b0b0b' : '#ffffff';
+  const kcard = dark ? mixc(bg, acc, .07) : (lum(bg) > .97 ? mixc('#ffffff', lo, .035) : mixc(bg, '#ffffff', .55));
+  const kh = dark ? (lum(acc) < .25 ? mixc(acc, '#ffffff', .4) : acc) : (lum(acc) > .7 ? mixc(acc, '#000000', .4) : acc);
+  const glow = dark ? (bothDark ? hi : hi) : lo;
+  H.dataset.club = c.id;
+  [['--k1', acc], ['--k2', lo], ['--kt', kt], ['--kh', kh], ['--kbg', bg], ['--kcard', kcard], ['--kedge', 'color-mix(in srgb,' + acc + ' 34%,transparent)'], ['--kglow', glow], ['--ktone', lum(lo) < .06 ? '#8a8a8a' : (bothDark ? P : lo)]].forEach(([k, v]) => st.setProperty(k, v));
+}
+
 
 /* ============ نصوص إضافية v3 ============ */
 Object.assign(T, {
@@ -858,7 +910,7 @@ function crestSvg(c) {
 /* ============ ثيم النادي ============ */
 function accOf(c) { let a = lum(c.c1) < .62 ? c.c1 : lum(c.c2) < .8 ? mixc(c.c2, '#000000', lum(c.c2) > .5 ? .28 : 0) : mixc(c.c1, '#000000', .45); if (lum(a) < .08) a = mixc(c.c1 === a ? c.c2 : c.c1, '#000000', .2); if (lum(a) < .08 || lum(a) > .6) a = '#1f5bff'; return a; }
 function themeClub() { return view.name === 'club' && S.lang ? BY[view.club] : (S.pin && S.clubTheme && S.lang ? BY[S.pin] : null); }
-function applyClubTheme() { const c = themeClub(), st = document.documentElement.style; if (c) { const a = accOf(c); st.setProperty('--acc', a); st.setProperty('--glow', mixc(a, '#ffffff', .25)); } else { st.removeProperty('--acc'); st.removeProperty('--glow'); } }
+function applyClubThemeOld() { const c = themeClub(), st = document.documentElement.style; if (c) { const a = accOf(c); st.setProperty('--acc', a); st.setProperty('--glow', mixc(a, '#ffffff', .25)); } else { st.removeProperty('--acc'); st.removeProperty('--glow'); } }
 
 /* ============ الحالة والتنقل ============ */
 const app = document.getElementById('app');
