@@ -410,6 +410,29 @@ jobs:
                           if ta: x['ta'] = ta
                           if te: x['te'] = te
 
+
+          # ---------- تبويب «الصحف»: آخر عناوين كل صحيفة معتمدة ----------
+          OUTQ = {'bbc': 'site:bbc.co.uk/sport/football', 'sky': 'site:skysports.com/football', 'ath': 'site:nytimes.com/athletic football', 'grd': 'site:theguardian.com/football',
+                  'marca': 'site:marca.com/futbol', 'as': 'site:as.com/futbol', 'md': 'site:mundodeportivo.com/futbol', 'sport': 'site:sport.es/es/noticias/futbol', 'relevo': 'site:relevo.com/futbol',
+                  'gds': 'site:gazzetta.it/calcio', 'cds': 'site:corrieredellosport.it/calcio', 'tts': 'site:tuttosport.com/news/calcio', 'skyit': 'site:sport.sky.it/calcio',
+                  'kicker': 'site:kicker.de fussball', 'bild': 'site:bild.de/sport/fussball', 'skyde': 'site:skysport.de/fussball', 'equipe': 'site:lequipe.fr/Football', 'rmc': 'site:rmcsport.bfmtv.com/football', 'lp': 'site:leparisien.fr/sports/football'}
+          def fetch_press():
+              out = {}
+              for o, q in OUTQ.items():
+                  ed = OUTLETS[o][0]; items = []
+                  for qq in (q + ' when:2d', q.split('/')[0] + ' when:2d'):  # لو المسار ما جاب شي نجرب الموقع كله
+                      try: items = [x for x in gnews(qq, ed) if x['o'] == o]
+                      except Exception as x: print('press', o, x)
+                      time.sleep(1)
+                      if len(items) >= 5: break
+                  seen, keep = set(), []
+                  for x in sorted(items, key=lambda x: -x['d']):
+                      k = x['t'][:50].lower()
+                      if k in seen: continue
+                      seen.add(k); keep.append(x)
+                  out[o] = keep[:20]
+              return out
+
           # ---------- النقاط والترتيب ----------
           SEC = os.environ.get('FB_SECRET', '').strip()
           DB = 'https://club-brief-default-rtdb.europe-west1.firebasedatabase.app/'
@@ -469,6 +492,9 @@ jobs:
               res = fetch_sources()
               translate_all(res, nw)
               if any(res[k] for k in res): dump('data/news.json', {'at': int(time.time() * 1000), 'items': res})
+              pr = fetch_press(); prev_pr = load('data/press.json', {})
+              translate_all({'out': pr}, {'items': {'out': prev_pr.get('out', {})}})
+              if any(pr.values()): dump('data/press.json', {'at': int(time.time() * 1000), 'out': pr})
           score(comps); push('update data')
           while time.time() - T0 < 50 * 60:
               if not active(comps, int(time.time() * 1000)): break
