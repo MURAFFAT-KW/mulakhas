@@ -324,7 +324,7 @@ jobs:
           CC = {'rma': 'es', 'fcb': 'es', 'atm': 'es', 'sev': 'es', 'vil': 'es', 'rso': 'es', 'ath': 'es', 'ars': 'gb', 'liv': 'gb', 'mun': 'gb', 'mci': 'gb', 'che': 'gb', 'tot': 'gb', 'new': 'gb', 'avl': 'gb',
                 'juv': 'it', 'acm': 'it', 'int': 'it', 'nap': 'it', 'rom': 'it', 'ata': 'it', 'bay': 'de', 'bvb': 'de', 'b04': 'de', 'rbl': 'de', 'psg': 'fr', 'om': 'fr', 'mon': 'fr',
                 'aja': 'gb', 'ben': 'gb', 'por': 'gb', 'gal': 'gb', 'hil': 'ar', 'nas': 'ar', 'itt': 'ar', 'kwt': 'ar', 'qad': 'ar', 'arb': 'ar'}
-          QN = dict(NEWSEN, rma='Real Madrid', fcb='Barcelona', atm='Atlético', ath='Athletic Club', int='Inter', bay='Bayern', psg='PSG', om='OM', b04='Leverkusen', juv='Juventus', acm='Milan', nap='Napoli', rom='Roma', ata='Atalanta')
+          QN = dict(NEWSEN, ars='Arsenal', liv='Liverpool', che='Chelsea', tot='Tottenham', new='Newcastle', avl='Aston Villa', mun='Manchester United', mci='Manchester City', rma='Real Madrid', fcb='Barcelona', atm='Atlético', ath='Athletic Club', int='Inter', bay='Bayern', psg='PSG', om='OM', b04='Leverkusen', juv='Juventus', acm='Milan', nap='Napoli', rom='Roma', ata='Atalanta')
           KW = {'rma': ['real madrid', 'madrid', 'madridista', 'bernabeu'], 'fcb': ['barcelona', 'barca', 'barça', 'blaugrana', 'culé'], 'atm': ['atletico', 'atlético', 'atleti', 'simeone'],
                 'sev': ['sevilla'], 'vil': ['villarreal'], 'rso': ['real sociedad', 'la real'], 'ath': ['athletic', 'bilbao'], 'ars': ['arsenal', 'gunners', 'arteta'], 'liv': ['liverpool', 'anfield', 'slot'],
                 'mun': ['manchester united', 'man utd', 'man united', 'old trafford'], 'mci': ['manchester city', 'man city', 'guardiola', 'etihad'], 'che': ['chelsea', 'blues', 'stamford bridge'],
@@ -400,7 +400,7 @@ jobs:
                           for tl in ('ar', 'en'):
                               have = ta if tl == 'ar' else te
                               if have or x['l'] == tl: continue
-                              if n > 400: break
+                              if n > 700: break
                               try:
                                   j = jget('https://translate.googleapis.com/translate_a/single?' + urllib.parse.urlencode({'client': 'gtx', 'sl': 'auto', 'tl': tl, 'dt': 't', 'q': x['t']}))
                                   v = ''.join(s[0] for s in j[0] if s and s[0]).strip(); n += 1
