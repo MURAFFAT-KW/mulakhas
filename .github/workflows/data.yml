@@ -31,6 +31,7 @@ jobs:
           UA = {'User-Agent': 'Mozilla/5.0 (club-brief)'}
           COMPS = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'DED', 'PPL', 'CL']
           ESPN = {'PL': 'eng.1', 'PD': 'esp.1', 'SA': 'ita.1', 'BL1': 'ger.1', 'FL1': 'fra.1', 'DED': 'ned.1', 'PPL': 'por.1', 'CL': 'uefa.champions'}
+          NEWSEN = {'rma': 'Real Madrid', 'fcb': 'FC Barcelona', 'atm': 'Atletico Madrid', 'ars': 'Arsenal FC', 'liv': 'Liverpool FC', 'mun': 'Manchester United', 'mci': 'Manchester City', 'che': 'Chelsea FC', 'tot': 'Tottenham Hotspur', 'juv': 'Juventus', 'acm': 'AC Milan', 'int': 'Inter Milan', 'bay': 'Bayern Munich', 'bvb': 'Borussia Dortmund', 'psg': 'Paris Saint-Germain', 'sev': 'Sevilla FC', 'vil': 'Villarreal CF', 'rso': 'Real Sociedad', 'ath': 'Athletic Bilbao', 'new': 'Newcastle United', 'avl': 'Aston Villa', 'nap': 'SSC Napoli', 'rom': 'AS Roma', 'ata': 'Atalanta BC', 'b04': 'Bayer Leverkusen', 'rbl': 'RB Leipzig', 'om': 'Olympique Marseille', 'mon': 'AS Monaco', 'aja': 'Ajax Amsterdam', 'ben': 'SL Benfica', 'por': 'FC Porto', 'gal': 'Galatasaray', 'hil': 'Al Hilal', 'nas': 'Al Nassr', 'itt': 'Al Ittihad', 'kwt': 'Kuwait SC', 'qad': 'Qadsia SC', 'arb': 'Al Arabi Kuwait'}
           NEWSQ = {'rma': 'ريال مدريد', 'fcb': 'برشلونة', 'atm': 'أتلتيكو مدريد', 'ars': 'أرسنال', 'liv': 'ليفربول', 'mun': 'مانشستر يونايتد',
                    'mci': 'مانشستر سيتي', 'che': 'تشيلسي', 'tot': 'توتنهام', 'juv': 'يوفنتوس', 'acm': 'ميلان', 'int': 'إنتر ميلان', 'bay': 'بايرن ميونخ',
                    'bvb': 'بوروسيا دورتموند', 'psg': 'باريس سان جيرمان', 'sev': 'إشبيلية', 'vil': 'فياريال', 'rso': 'ريال سوسيداد', 'ath': 'أتلتيك بلباو',
@@ -147,11 +148,12 @@ jobs:
               return changed, finished, bool(act)
 
           # ---------- الأخبار (عناوين + روابط من Google News بالعربي) ----------
-          def fetch_news():
+          def fetch_news(qs, lang, extra=' when:3d'):
               out = {}
-              for cid, q in NEWSQ.items():
+              for cid, q in qs.items():
                   try:
-                      url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q + ' when:3d', 'hl': 'ar', 'gl': 'SA', 'ceid': 'SA:ar'})
+                      loc = {'hl': 'ar', 'gl': 'SA', 'ceid': 'SA:ar'} if lang == 'ar' else {'hl': 'en-GB', 'gl': 'GB', 'ceid': 'GB:en'}
+                      url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode(dict({'q': q + extra}, **loc))
                       root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read())
                       items, seen = [], set()
                       for it in root.iter('item'):
@@ -168,6 +170,200 @@ jobs:
                   except Exception as x: print('news', cid, x)
                   time.sleep(1)
               return out
+
+          # ---------- الانتقالات الرسمية (ويكيبيديا: صفحة موسم النادي) + الأسماء بالعربي ----------
+          from html.parser import HTMLParser
+          class TP(HTMLParser):
+              def __init__(s):
+                  super().__init__(); s.tables = []; s.st = []; s.cell = None
+              def handle_starttag(s, t, a):
+                  a = dict(a)
+                  if t == 'table': s.st.append([]); 
+                  elif t == 'tr' and s.st: s.st[-1].append([])
+                  elif t in ('td', 'th') and s.st and s.st[-1]:
+                      s.cell = {'h': t == 'th', 'x': '', 'l': [], 'rs': int(re.sub(r'\D', '', a.get('rowspan', '1')) or 1), 'cs': int(re.sub(r'\D', '', a.get('colspan', '1')) or 1)}
+                      s.st[-1][-1].append(s.cell)
+                  elif t == 'a' and s.cell is not None and (a.get('href') or '').startswith('/wiki/') and ':' not in a['href'][6:]:
+                      s.cell['l'].append(a.get('title') or '')
+                  elif t in ('sup', 'style') and s.cell is not None: s.skip = True
+              skip = False
+              def handle_endtag(s, t):
+                  if t == 'table' and s.st: s.tables.append(s.st.pop())
+                  elif t in ('td', 'th'): s.cell = None
+                  elif t in ('sup', 'style'): s.skip = False
+              def handle_data(s, d):
+                  if s.cell is not None and not s.skip: s.cell['x'] += d
+          def grid(rows):
+              out, pend = [], {}
+              for r in rows:
+                  line, ci, it = [], 0, iter(r)
+                  while True:
+                      if ci in pend and pend[ci][0] > 0:
+                          pend[ci][0] -= 1; line.append(pend[ci][1]); ci += 1; continue
+                      c = next(it, None)
+                      if c is None: break
+                      for _ in range(c['cs']):
+                          if c['rs'] > 1: pend[ci] = [c['rs'] - 1, c]
+                          line.append(c); ci += 1
+                  while ci in pend and pend[ci][0] > 0: pend[ci][0] -= 1; line.append(pend[ci][1]); ci += 1
+                  out.append(line)
+              return out
+          WP = 'https://en.wikipedia.org/w/api.php?'
+          def wp(**q):
+              q.update(format='json', formatversion='2'); return jget(WP + urllib.parse.urlencode(q))
+          def season_page(club):
+              y = dt.date.today().year if dt.date.today().month >= 7 else dt.date.today().year - 1
+              pre = '%d–%02d ' % (y, (y + 1) % 100)
+              try:
+                  for h in wp(action='query', list='search', srsearch=pre + club + ' season', srlimit=5)['query']['search']:
+                      if h['title'].startswith(pre) and h['title'].endswith('season'): return h['title']
+              except Exception as x: print('wp search', club, x)
+              return None
+          def parse_transfers(title):
+              html = wp(action='parse', page=title, prop='text', redirects=1)['parse']['text']
+              p = TP(); p.feed(html); res = {'in': [], 'out': []}
+              for t in p.tables:
+                  g = grid(t)
+                  if len(g) < 2: continue
+                  hd = [re.sub(r'\s+', ' ', c['x']).strip().lower() for c in g[0]]
+                  if not any(h.startswith('player') or h == 'name' for h in hd): continue
+                  kind = 'in' if 'from' in hd else 'out' if 'to' in hd else None
+                  if not kind: continue
+                  ix = lambda *ks: next((i for i, h in enumerate(hd) if any(h.startswith(k) for k in ks)), None)
+                  iD, iP, iN, iC, iT, iF = ix('date'), ix('pos'), ix('player', 'name'), ix('from' if kind == 'in' else 'to'), ix('type', 'transfer type'), ix('fee')
+                  for r in g[1:]:
+                      if iN is None or iN >= len(r) or r[iN]['h'] and not r[iN]['l']: continue
+                      txt = lambda i: re.sub(r'\s+', ' ', r[i]['x']).strip() if i is not None and i < len(r) else ''
+                      lk = lambda i: (r[i]['l'][-1] if i is not None and i < len(r) and r[i]['l'] else '')
+                      name = lk(iN) or txt(iN)
+                      if not name: continue
+                      res[kind].append({'d': txt(iD), 'p': txt(iP)[:3].upper(), 'n': name, 'ne': re.sub(r'\s*\(.*?\)', '', name).strip(), 'c': lk(iC) or txt(iC), 'ct': txt(iC), 't': txt(iT) or ('Loan' if 'loan' in txt(iF).lower() else 'Transfer' if txt(iF) else ''), 'f': txt(iF)[:40]})
+              return res
+          def ar_titles(titles):
+              out, L = {}, [t for t in set(titles) if t]
+              for i in range(0, len(L), 50):
+                  try:
+                      r = wp(action='query', titles='|'.join(L[i:i + 50]), prop='langlinks', lllang='ar', lllimit='max', redirects=1)['query']
+                      back = {x['to']: x['from'] for x in r.get('redirects', [])}
+                      for pg in r.get('pages', []):
+                          for ll in pg.get('langlinks', []):
+                              out[back.get(pg['title'], pg['title'])] = re.sub(r'\s*\(.*?\)\s*', '', ll['title']).strip()
+                  except Exception as x: print('langlinks', x)
+                  time.sleep(1)
+              return out
+          WPCLUB = {'rma': 'Real Madrid CF', 'fcb': 'FC Barcelona', 'atm': 'Atlético Madrid', 'ars': 'Arsenal F.C.', 'liv': 'Liverpool F.C.', 'mun': 'Manchester United F.C.',
+                    'mci': 'Manchester City F.C.', 'che': 'Chelsea F.C.', 'tot': 'Tottenham Hotspur F.C.', 'juv': 'Juventus FC', 'acm': 'AC Milan', 'int': 'Inter Milan',
+                    'bay': 'FC Bayern Munich', 'bvb': 'Borussia Dortmund', 'psg': 'Paris Saint-Germain FC', 'sev': 'Sevilla FC', 'vil': 'Villarreal CF', 'rso': 'Real Sociedad',
+                    'ath': 'Athletic Bilbao', 'new': 'Newcastle United F.C.', 'avl': 'Aston Villa F.C.', 'nap': 'SSC Napoli', 'rom': 'AS Roma', 'ata': 'Atalanta BC',
+                    'b04': 'Bayer 04 Leverkusen', 'rbl': 'RB Leipzig', 'om': 'Olympique de Marseille', 'mon': 'AS Monaco FC', 'aja': 'AFC Ajax', 'ben': 'S.L. Benfica',
+                    'por': 'FC Porto', 'gal': 'Galatasaray S.K.', 'hil': 'Al Hilal SFC', 'nas': 'Al Nassr FC', 'itt': 'Al-Ittihad Club'}
+          def fetch_transfers():
+              out, names = {}, []
+              for cid, club in WPCLUB.items():
+                  try:
+                      t = season_page(club)
+                      if not t: continue
+                      r = parse_transfers(t); r['src'] = t; out[cid] = r
+                      for k in ('in', 'out'):
+                          for x in r[k]: names += [x['n'], x['c']]
+                  except Exception as x: print('transfers', cid, x)
+                  time.sleep(1)
+              arn = ar_titles(names)
+              for r in out.values():
+                  for k in ('in', 'out'):
+                      for x in r[k]: x['na'] = arn.get(x['n'], ''); x['ca'] = arn.get(x['c'], '')
+              return out
+
+          # ---------- مصادر معتمدة فقط (حدّدها المستخدم) — بدون مصادر عربية أو حسابات جماهيرية ----------
+          OUTLETS = {  # key: (country, [domains], must-contain in source name or None)
+              'bbc': ('gb', ['bbc.co.uk', 'bbc.com'], None), 'sky': ('gb', ['skysports.com'], None), 'ath': ('gb', ['nytimes.com'], 'athletic'), 'grd': ('gb', ['theguardian.com'], None),
+              'marca': ('es', ['marca.com'], None), 'as': ('es', ['as.com'], None), 'md': ('es', ['mundodeportivo.com'], None), 'sport': ('es', ['sport.es'], None), 'relevo': ('es', ['relevo.com'], None),
+              'gds': ('it', ['gazzetta.it'], None), 'cds': ('it', ['corrieredellosport.it'], None), 'tts': ('it', ['tuttosport.com'], None), 'skyit': ('it', ['sport.sky.it', 'skysport.it', 'gianlucadimarzio.com'], None),
+              'kicker': ('de', ['kicker.de'], None), 'bild': ('de', ['bild.de', 'sportbild.bild.de'], None), 'skyde': ('de', ['skysport.de', 'sport.sky.de'], None),
+              'equipe': ('fr', ['lequipe.fr'], None), 'rmc': ('fr', ['rmcsport.bfmtv.com', 'bfmtv.com'], None), 'lp': ('fr', ['leparisien.fr'], None),
+              # الأندية العربية فقط: مواقع رياضية وصحف عربية معروفة
+              'kooora': ('ar', ['kooora.com'], None), 'yalla': ('ar', ['yallakora.com'], None), 'filgoal': ('ar', ['filgoal.com'], None), 'btolat': ('ar', ['btolat.com'], None),
+              'jaz': ('ar', ['aljazeera.net'], None), 'arb': ('ar', ['alarabiya.net'], None), 'riyadiyah': ('ar', ['arriyadiyah.com'], None), 'riyadh': ('ar', ['alriyadh.com'], None),
+              'okaz': ('ar', ['okaz.com.sa'], None), 'sabq': ('ar', ['sabq.org'], None), 'spa': ('ar', ['spa.gov.sa'], None), 'bein': ('ar', ['beinsports.com'], None),
+              'qabas': ('ar', ['alqabas.com'], None), 'rai': ('ar', ['alraimedia.com'], None), 'jarida': ('ar', ['aljarida.com'], None), 'anba': ('ar', ['alanba.com.kw'], None), 'kuna': ('ar', ['kuna.net.kw'], None)}
+          JOURN = ['David Ornstein', 'Fabrizio Romano', 'Matteo Moretto', 'Mario Cortegana', 'Gianluca Di Marzio', 'Florian Plettenberg', 'Christian Falk', 'Loïc Tanzi', 'Sacha Tavolieri']
+          ED = {'gb': {'hl': 'en-GB', 'gl': 'GB', 'ceid': 'GB:en'}, 'es': {'hl': 'es', 'gl': 'ES', 'ceid': 'ES:es'}, 'it': {'hl': 'it', 'gl': 'IT', 'ceid': 'IT:it'},
+                'de': {'hl': 'de', 'gl': 'DE', 'ceid': 'DE:de'}, 'fr': {'hl': 'fr', 'gl': 'FR', 'ceid': 'FR:fr'}, 'ar': {'hl': 'ar', 'gl': 'SA', 'ceid': 'SA:ar'}}
+          WORDS = {'rum': {'gb': '(transfer OR linked OR talks OR bid OR interest OR target OR "here we go")', 'es': '(fichaje OR interés OR negociación OR oferta)', 'it': '(calciomercato OR trattativa OR interesse OR offerta)', 'de': '(Transfer OR Wechsel OR Interesse OR Angebot)', 'fr': '(transfert OR mercato OR intérêt OR offre)', 'ar': '(مفاوضات OR اهتمام OR يقترب OR عرض OR يستهدف)'},
+                   'trf': {'gb': '(official OR completes OR signs OR "signs for" OR confirmed)', 'es': '(oficial OR "hace oficial" OR ficha OR fichaje oficial)', 'it': '(ufficiale OR ufficializza OR firma)', 'de': '(offiziell OR verpflichtet OR unterschreibt OR perfekt)', 'fr': '(officiel OR signe OR "s\'engage")', 'ar': '(رسميًا OR رسميا OR يعلن التعاقد OR يضم OR صفقة)'}}
+          CC = {'rma': 'es', 'fcb': 'es', 'atm': 'es', 'sev': 'es', 'vil': 'es', 'rso': 'es', 'ath': 'es', 'ars': 'gb', 'liv': 'gb', 'mun': 'gb', 'mci': 'gb', 'che': 'gb', 'tot': 'gb', 'new': 'gb', 'avl': 'gb',
+                'juv': 'it', 'acm': 'it', 'int': 'it', 'nap': 'it', 'rom': 'it', 'ata': 'it', 'bay': 'de', 'bvb': 'de', 'b04': 'de', 'rbl': 'de', 'psg': 'fr', 'om': 'fr', 'mon': 'fr',
+                'aja': 'gb', 'ben': 'gb', 'por': 'gb', 'gal': 'gb', 'hil': 'ar', 'nas': 'ar', 'itt': 'ar', 'kwt': 'ar', 'qad': 'ar', 'arb': 'ar'}
+          QN = dict(NEWSEN, rma='Real Madrid', fcb='Barcelona', atm='Atlético', ath='Athletic Club', int='Inter', bay='Bayern', psg='PSG', om='OM', b04='Leverkusen', juv='Juventus', acm='Milan', nap='Napoli', rom='Roma', ata='Atalanta')
+          def outlet_of(src_url, src_name):
+              h = (urllib.parse.urlparse(src_url or '').hostname or '').lower(); n = (src_name or '').lower()
+              for k, (_, doms, must) in OUTLETS.items():
+                  if any(h == d or h.endswith('.' + d) for d in doms) and (not must or must in n): return k
+              return None
+          def gnews(q, ed):
+              url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode(dict({'q': q}, **ED[ed]))
+              root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read())
+              out = []
+              for it in root.iter('item'):
+                  src = it.find('source'); sname = (src.text or '').strip() if src is not None else ''
+                  o = outlet_of(src.get('url') if src is not None else '', sname)
+                  if not o: continue  # أي موقع خارج القائمة المعتمدة ينشال
+                  t = (it.findtext('title') or '').strip()
+                  if sname and t.endswith(' - ' + sname): t = t[: -len(sname) - 3].strip()
+                  try: d = int(dt.datetime.strptime(it.findtext('pubDate'), '%a, %d %b %Y %H:%M:%S %Z').replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+                  except Exception: d = 0
+                  j = next((x for x in JOURN if x.lower().replace('ï', 'i') in t.lower().replace('ï', 'i')), None)
+                  out.append({'t': t[:200], 'o': o, 'u': it.findtext('link'), 'd': d, 'l': {'gb': 'en', 'es': 'es', 'it': 'it', 'de': 'de', 'fr': 'fr', 'ar': 'ar'}[OUTLETS[o][0]], 'j': j})
+              return out
+          def site_q(eds):
+              return '(' + ' OR '.join('site:' + d for k, (c, doms, _) in OUTLETS.items() if c in eds for d in doms[:1]) + ')'
+          def fetch_sources():
+              res = {'news': {}, 'rum': {}, 'trf': {}}
+              for cid, cc in CC.items():
+                  eds = [cc] if cc in ('gb', 'ar') else [cc, 'gb']; name = NEWSQ[cid] if cc == 'ar' else QN.get(cid, cid)
+                  for kind, win in (('trf', 'when:150d'), ('rum', 'when:14d'), ('news', 'when:3d')):
+                      items = []
+                      for ed in eds:
+                          q = ('%s %s %s %s' if ed == 'ar' else '"%s" %s %s %s') % (name, WORDS[kind][ed] if kind != 'news' else '', site_q([ed]), win)
+                          try: items += gnews(q, ed)
+                          except Exception as x: print('gnews', cid, kind, ed, x)
+                          time.sleep(1)
+                      if kind == 'rum' and cc != 'ar':  # أخبار الصحفيين المعتمدين عن النادي
+                          try: items += [x for x in gnews('"%s" (%s) %s' % (name, ' OR '.join('"%s"' % j for j in JOURN), win), 'gb')]
+                          except Exception as x: print('journ', cid, x)
+                          time.sleep(1)
+                      seen, keep = set(), []
+                      for x in sorted(items, key=lambda x: -x['d']):
+                          k = x['t'][:50].lower()
+                          if k in seen or any(x['u'] == y['u'] for kk in ('trf', 'rum') if kk != kind and kk in res for y in res[kk].get(cid, [])): continue
+                          seen.add(k); keep.append(x)
+                      res[kind][cid] = keep[:12]
+              return res
+          def translate_all(res, prev):
+              cache = {}
+              for kind in res.values():
+                  pass
+              for p in (prev or {}).get('items', {}).values():
+                  for lst in p.values():
+                      for x in lst: cache[x['u']] = (x.get('ta'), x.get('te'))
+              n = 0
+              for kind in res.values():
+                  for lst in kind.values():
+                      for x in lst:
+                          ta, te = cache.get(x['u'], (None, None))
+                          for tl in ('ar', 'en'):
+                              have = ta if tl == 'ar' else te
+                              if have or x['l'] == tl: continue
+                              if n > 900: break
+                              try:
+                                  j = jget('https://translate.googleapis.com/translate_a/single?' + urllib.parse.urlencode({'client': 'gtx', 'sl': 'auto', 'tl': tl, 'dt': 't', 'q': x['t']}))
+                                  v = ''.join(s[0] for s in j[0] if s and s[0]).strip(); n += 1
+                                  if tl == 'ar': ta = v
+                                  else: te = v
+                              except Exception as e: print('tr', e); time.sleep(2)
+                              time.sleep(0.3)
+                          if ta: x['ta'] = ta
+                          if te: x['te'] = te
 
           # ---------- النقاط والترتيب ----------
           SEC = os.environ.get('FB_SECRET', '').strip()
@@ -223,9 +419,10 @@ jobs:
           live_merge(comps)
           if comps != old.get('comps'): dump('data/fd.json', {'at': int(time.time() * 1000), 'comps': comps})
           nw = load('data/news.json', {})
-          if time.time() * 1000 - nw.get('at', 0) > 55 * 60000:
-              items = fetch_news()
-              if items: dump('data/news.json', {'at': int(time.time() * 1000), 'clubs': items})
+          if 'items' not in nw or time.time() * 1000 - nw.get('at', 0) > 55 * 60000:
+              res = fetch_sources()
+              translate_all(res, nw)
+              if any(res[k] for k in res): dump('data/news.json', {'at': int(time.time() * 1000), 'items': res})
           score(comps); push('update data')
           while time.time() - T0 < 50 * 60:
               if not active(comps, int(time.time() * 1000)): break
