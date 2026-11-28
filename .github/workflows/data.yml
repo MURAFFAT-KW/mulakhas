@@ -7,123 +7,232 @@ permissions:
   contents: write
 concurrency:
   group: data
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch football-data
+      - name: Setup git
+        run: |
+          git config user.name "club-brief-bot"
+          git config user.email "bot@users.noreply.github.com"
+      - name: Update data, live scores, news and leaderboard
         env:
           FD_TOKEN: ${{ secrets.FD_TOKEN }}
+          FB_SECRET: ${{ secrets.FB_SECRET }}
         run: |
           python3 - <<'PY'
-          import json, os, time, datetime as dt, urllib.request
-          tok = os.environ['FD_TOKEN'].strip()
-          d = dt.date.today()
-          a = (d - dt.timedelta(days=40)).isoformat()
-          b = (d + dt.timedelta(days=21)).isoformat()
-          def tm(t):
-              return {k: t.get(k) for k in ('id', 'name', 'shortName', 'tla', 'crest')}
+          import json, os, re, time, subprocess, unicodedata, datetime as dt, urllib.request, urllib.parse
+          import xml.etree.ElementTree as ET
+          T0 = time.time()
+          TOK = os.environ.get('FD_TOKEN', '').strip()
+          UA = {'User-Agent': 'Mozilla/5.0 (club-brief)'}
+          COMPS = ['PL', 'PD', 'SA', 'BL1', 'FL1', 'DED', 'PPL', 'CL']
+          ESPN = {'PL': 'eng.1', 'PD': 'esp.1', 'SA': 'ita.1', 'BL1': 'ger.1', 'FL1': 'fra.1', 'DED': 'ned.1', 'PPL': 'por.1', 'CL': 'uefa.champions'}
+          NEWSQ = {'rma': 'ريال مدريد', 'fcb': 'برشلونة', 'atm': 'أتلتيكو مدريد', 'ars': 'أرسنال', 'liv': 'ليفربول', 'mun': 'مانشستر يونايتد',
+                   'mci': 'مانشستر سيتي', 'che': 'تشيلسي', 'tot': 'توتنهام', 'juv': 'يوفنتوس', 'acm': 'ميلان', 'int': 'إنتر ميلان', 'bay': 'بايرن ميونخ',
+                   'bvb': 'بوروسيا دورتموند', 'psg': 'باريس سان جيرمان', 'sev': 'إشبيلية', 'vil': 'فياريال', 'rso': 'ريال سوسيداد', 'ath': 'أتلتيك بلباو',
+                   'new': 'نيوكاسل', 'avl': 'أستون فيلا', 'nap': 'نابولي', 'rom': 'نادي روما', 'ata': 'أتالانتا', 'b04': 'باير ليفركوزن', 'rbl': 'لايبزيغ',
+                   'om': 'مارسيليا', 'mon': 'موناكو', 'aja': 'أياكس', 'ben': 'بنفيكا', 'por': 'نادي بورتو', 'gal': 'غلطة سراي', 'hil': 'الهلال السعودي',
+                   'nas': 'النصر السعودي', 'itt': 'الاتحاد السعودي', 'kwt': 'نادي الكويت', 'qad': 'القادسية الكويتي', 'arb': 'العربي الكويتي'}
+
+          def jget(url, headers=None):
+              return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=headers or UA), timeout=30))
+          def load(p, d):
+              try: return json.load(open(p))
+              except Exception: return d
+          def dump(p, o):
+              os.makedirs('data', exist_ok=True); json.dump(o, open(p, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False, sort_keys=True)
+          def ms(s):
+              s = s.replace('Z', '')
+              for f in ('%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M'):
+                  try: return int(dt.datetime.strptime(s, f).replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+                  except ValueError: pass
+              return 0
+          def git(*a):
+              return subprocess.run(['git'] + list(a), capture_output=True, text=True)
+          def push(msg):
+              git('add', 'data')
+              if git('diff', '--cached', '--quiet').returncode == 0: return
+              git('commit', '-m', msg)
+              for _ in range(3):
+                  git('pull', '--rebase', '-X', 'theirs', 'origin', 'main')
+                  if git('push').returncode == 0: return
+                  time.sleep(5)
+
+          # ---------- football-data (المصدر الأساسي) ----------
+          RANK = {'SCHEDULED': 0, 'TIMED': 0, 'IN_PLAY': 1, 'PAUSED': 1, 'FINISHED': 2, 'AWARDED': 2}
+          def tm(t): return {k: t.get(k) for k in ('id', 'name', 'shortName', 'tla', 'crest')}
           def slim(m):
               return {'id': m['id'], 'utcDate': m['utcDate'], 'status': m['status'], 'minute': m.get('minute'),
                       'homeTeam': tm(m['homeTeam']), 'awayTeam': tm(m['awayTeam']),
                       'competition': {'code': m['competition']['code'], 'name': m['competition']['name']},
                       'score': {'fullTime': m['score']['fullTime']}}
-          def get(p):
-              r = urllib.request.Request('https://api.football-data.org/v4/' + p, headers={'X-Auth-Token': tok})
-              return json.load(urllib.request.urlopen(r, timeout=30))
-          try:
-              old = json.load(open('data/fd.json'))
-          except Exception:
-              old = {}
-          out = {'at': int(time.time() * 1000), 'comps': json.loads(json.dumps(old.get('comps', {})))}
-          for c in ['PL', 'PD', 'SA', 'BL1', 'FL1', 'DED', 'PPL', 'CL']:
-              e = out['comps'].get(c, {})
-              try:
-                  e['matches'] = [slim(m) for m in get('competitions/%s/matches?dateFrom=%s&dateTo=%s' % (c, a, b)).get('matches', [])]
-              except Exception as x:
-                  print(c, 'matches', x)
-              time.sleep(6.5)
-              if c != 'CL':
+          def fetch_fd(old):
+              d = dt.date.today(); a = (d - dt.timedelta(days=40)).isoformat(); b = (d + dt.timedelta(days=21)).isoformat()
+              prev = {m['id']: m for c in (old.get('comps') or {}).values() for m in (c.get('matches') or [])}
+              comps = json.loads(json.dumps(old.get('comps', {})))
+              for c in COMPS:
+                  e = comps.get(c, {})
                   try:
-                      e['standings'] = get('competitions/%s/standings' % c).get('standings', [])
-                  except Exception as x:
-                      print(c, 'standings', x)
+                      r = jget('https://api.football-data.org/v4/competitions/%s/matches?dateFrom=%s&dateTo=%s' % (c, a, b), {'X-Auth-Token': TOK})
+                      new = []
+                      for m in r.get('matches', []):
+                          s = slim(m); p = prev.get(s['id'])
+                          # football-data المجاني يتأخر؛ إذا عندنا حالة أحدث من المصدر المباشر نخليها لين يلحق
+                          if p and p.get('src') == 'live' and RANK.get(p['status'], 0) > RANK.get(s['status'], 0) and s['status'] not in ('FINISHED', 'AWARDED'):
+                              for k in ('status', 'minute', 'score', 'src'): s[k] = p.get(k)
+                          new.append(s)
+                      e['matches'] = new
+                  except Exception as x: print(c, 'matches', x)
                   time.sleep(6.5)
-              out['comps'][c] = e
-          if out['comps'] != old.get('comps'):
-              os.makedirs('data', exist_ok=True)
-              json.dump(out, open('data/fd.json', 'w'), separators=(',', ':'))
-          PY
-      - name: Score predictions
-        if: always()
-        env:
-          FB_SECRET: ${{ secrets.FB_SECRET }}
-        run: |
-          python3 - <<'PY'
-          import json, os, time, datetime as dt, urllib.request
+                  if c != 'CL':
+                      try: e['standings'] = jget('https://api.football-data.org/v4/competitions/%s/standings' % c, {'X-Auth-Token': TOK}).get('standings', [])
+                      except Exception as x: print(c, 'standings', x)
+                      time.sleep(6.5)
+                  comps[c] = e
+              return comps
+
+          # ---------- النتائج المباشرة (ESPN) ----------
+          STOP = {'fc', 'cf', 'club', 'de', 'ac', 'as', 'sc', 'ssc', 'afc', 'calcio', 'the', 'cd', 'rc', 'ud', 'sd', 'ca', 'ss', 'us', 'vfb', 'vfl', 'tsg', 'sv', 'fk', 'sk', 'bv', 'ogc', 'losc', 'stade', 'real', 'and', 'da', 'do', 'del', 'la', 'le', '1', '04', '05', '1899', '1900', '1909', '1910', 'balompie', 'futbol', 'football'}
+          def toks(n):
+              n = unicodedata.normalize('NFKD', n or '').encode('ascii', 'ignore').decode().lower()
+              return {w for w in re.split(r'[^a-z0-9]+', n) if len(w) >= 3 and w not in STOP}
+          def same(a, names):
+              ta = toks(a.get('name')) | toks(a.get('shortName'))
+              tb = set().union(*[toks(x) for x in names])
+              return bool(ta & tb)
+          def active(comps, now):
+              out = {}
+              for c, e in comps.items():
+                  for m in e.get('matches') or []:
+                      k = ms(m['utcDate'])
+                      if m['status'] not in ('FINISHED', 'AWARDED', 'POSTPONED', 'CANCELLED') and k - 15 * 60000 <= now <= k + 200 * 60000:
+                          out.setdefault(c, []).append(m)
+              return out
+          def live_merge(comps):
+              now = int(time.time() * 1000); act = active(comps, now); changed = finished = False
+              for c, lst in act.items():
+                  if c not in ESPN: continue
+                  days = sorted({dt.datetime.utcfromtimestamp(ms(m['utcDate']) / 1000).strftime('%Y%m%d') for m in lst})
+                  evs = []
+                  for d in days:
+                      try: evs += jget('https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard?dates=%s' % (ESPN[c], d)).get('events', [])
+                      except Exception as x: print('espn', c, x)
+                  for m in lst:
+                      k = ms(m['utcDate'])
+                      for ev in evs:
+                          try:
+                              cp = ev['competitions'][0]; tms = {t['homeAway']: t for t in cp['competitors']}
+                              h, a = tms['home'], tms['away']
+                              if abs(ms(ev['date']) - k) > 90 * 60000: continue
+                              if not (same(m['homeTeam'], [h['team'].get('displayName'), h['team'].get('shortDisplayName')]) and same(m['awayTeam'], [a['team'].get('displayName'), a['team'].get('shortDisplayName')])): continue
+                              st = ev['status']['type']; name = st.get('name', '')
+                              if st.get('state') == 'in':
+                                  ns = 'PAUSED' if name == 'STATUS_HALFTIME' else 'IN_PLAY'
+                                  mi = re.match(r'(\d+)', ev['status'].get('displayClock', '') or '')
+                                  upd = {'status': ns, 'minute': int(mi.group(1)) if mi and ns == 'IN_PLAY' else None}
+                              elif st.get('state') == 'post' and st.get('completed'):
+                                  upd = {'status': 'FINISHED', 'minute': None}; finished = True
+                              elif 'POSTPONED' in name:
+                                  upd = {'status': 'POSTPONED', 'minute': None}
+                              else: break
+                              upd['score'] = {'fullTime': {'home': int(h.get('score') or 0), 'away': int(a.get('score') or 0)}}
+                              upd['src'] = 'live'
+                              if any(m.get(x) != v for x, v in upd.items()): m.update(upd); changed = True
+                              break
+                          except Exception as x: print('match', x)
+              return changed, finished, bool(act)
+
+          # ---------- الأخبار (عناوين + روابط من Google News بالعربي) ----------
+          def fetch_news():
+              out = {}
+              for cid, q in NEWSQ.items():
+                  try:
+                      url = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q + ' when:3d', 'hl': 'ar', 'gl': 'SA', 'ceid': 'SA:ar'})
+                      root = ET.fromstring(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read())
+                      items, seen = [], set()
+                      for it in root.iter('item'):
+                          t = (it.findtext('title') or '').strip(); src = it.find('source')
+                          sname = (src.text or '').strip() if src is not None else ''
+                          if sname and t.endswith(' - ' + sname): t = t[: -len(sname) - 3].strip()
+                          key = t[:40]
+                          if not t or key in seen: continue
+                          seen.add(key)
+                          try: d = int(dt.datetime.strptime(it.findtext('pubDate'), '%a, %d %b %Y %H:%M:%S %Z').replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+                          except Exception: d = 0
+                          items.append({'t': t[:180], 's': sname[:40], 'u': it.findtext('link'), 'd': d})
+                      items.sort(key=lambda x: -x['d']); out[cid] = items[:12]
+                  except Exception as x: print('news', cid, x)
+                  time.sleep(1)
+              return out
+
+          # ---------- النقاط والترتيب ----------
           SEC = os.environ.get('FB_SECRET', '').strip()
           DB = 'https://club-brief-default-rtdb.europe-west1.firebasedatabase.app/'
           def db(path, method='GET', body=None):
               r = urllib.request.Request(DB + path + '.json?auth=' + SEC, method=method,
                   data=None if body is None else json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
               return json.load(urllib.request.urlopen(r, timeout=30))
-          def ms(s):
-              return int(dt.datetime.strptime(s, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
-          # أرشيف المباريات: موعد البداية + النتيجة النهائية (يبقى حتى بعد ما تطلع المباراة من fd.json)
-          try: arch = json.load(open('data/results.json'))
-          except Exception: arch = {}
-          try: fd = json.load(open('data/fd.json'))
-          except Exception: fd = {}
-          for c in (fd.get('comps') or {}).values():
-              for m in c.get('matches') or []:
-                  e = arch.get(str(m['id']), {})
-                  e['d'] = m['utcDate']
-                  ft = (m.get('score') or {}).get('fullTime') or {}
-                  if m['status'] in ('FINISHED', 'AWARDED') and ft.get('home') is not None:
-                      e['r'] = [ft['home'], ft['away']]
-                  arch[str(m['id'])] = e
-          json.dump(arch, open('data/results.json', 'w'), separators=(',', ':'), sort_keys=True)
           def side(h, a): return 'H' if h > a else 'A' if h < a else 'D'
           def pts(p, r):
               if p['h'] == r[0] and p['a'] == r[1]: return 5
               if side(p['h'], p['a']) == side(*r) and p['h'] - p['a'] == r[0] - r[1]: return 3
               if side(p['h'], p['a']) == side(*r): return 1
               return 0
-          def board(users):
-              rows = []
-              for uid, u in (users or {}).items():
-                  name = (u or {}).get('name'); picks = (u or {}).get('picks') or {}
-                  if not name: continue
-                  lst = []
-                  for mid, p in picks.items():
-                      e = arch.get(str(mid))
-                      if not e or 'r' not in e or not isinstance(p, dict): continue
-                      if not isinstance(p.get('at'), (int, float)) or p['at'] >= ms(e['d']): continue  # توقع بعد البداية = ما ينحسب
-                      lst.append((e['d'], pts(p, e['r'])))
-                  if not lst: continue
-                  lst.sort(); total = run = 0
-                  for _, x in lst:
-                      total += x
-                      if x > 0:
-                          run += 1
-                          if run % 3 == 0: total += 2
-                      else: run = 0
-                  rows.append({'n': name[:20], 'p': total, 'k': len(lst)})
-              rows.sort(key=lambda x: (-x['p'], -x['k'], x['n']))
-              return [{'n': x['n'], 'p': x['p']} for x in rows[:10]]
-          if __name__ == '__main__':
-              if not SEC: print('no FB_SECRET'); raise SystemExit
-              top = board(db('users'))
-              old = (db('leaderboard') or {}).get('top')
-              if top != old:
-                  db('leaderboard', 'PUT', {'top': top, 'at': int(time.time() * 1000)})
-              print('leaderboard', len(top))
+          def score(comps):
+              arch = load('data/results.json', {})
+              for c in comps.values():
+                  for m in c.get('matches') or []:
+                      e = arch.get(str(m['id']), {}); e['d'] = m['utcDate']
+                      ft = (m.get('score') or {}).get('fullTime') or {}
+                      if m['status'] in ('FINISHED', 'AWARDED') and ft.get('home') is not None: e['r'] = [ft['home'], ft['away']]
+                      arch[str(m['id'])] = e
+              dump('data/results.json', arch)
+              if not SEC: return
+              try:
+                  rows = []
+                  for uid, u in (db('users') or {}).items():
+                      name = (u or {}).get('name'); picks = (u or {}).get('picks') or {}
+                      if not name: continue
+                      lst = []
+                      for mid, p in picks.items():
+                          e = arch.get(str(mid))
+                          if not e or 'r' not in e or not isinstance(p, dict) or not isinstance(p.get('at'), (int, float)) or p['at'] >= ms(e['d']): continue
+                          lst.append((e['d'], pts(p, e['r'])))
+                      if not lst: continue
+                      lst.sort(); total = run = 0
+                      for _, x in lst:
+                          total += x
+                          if x > 0:
+                              run += 1
+                              if run % 3 == 0: total += 2
+                          else: run = 0
+                      rows.append({'n': name[:20], 'p': total, 'k': len(lst)})
+                  rows.sort(key=lambda x: (-x['p'], -x['k'], x['n']))
+                  top = [{'n': x['n'], 'p': x['p']} for x in rows[:10]]
+                  if top != (db('leaderboard') or {}).get('top'): db('leaderboard', 'PUT', {'top': top, 'at': int(time.time() * 1000)})
+                  print('leaderboard', len(top))
+              except Exception as x: print('score', x)
+
+          # ---------- التشغيل: تحديث كامل، وبعدها متابعة المباريات الجارية كل ٣ دقائق ----------
+          old = load('data/fd.json', {})
+          comps = fetch_fd(old) if TOK else json.loads(json.dumps(old.get('comps', {})))
+          live_merge(comps)
+          if comps != old.get('comps'): dump('data/fd.json', {'at': int(time.time() * 1000), 'comps': comps})
+          nw = load('data/news.json', {})
+          if time.time() * 1000 - nw.get('at', 0) > 55 * 60000:
+              items = fetch_news()
+              if items: dump('data/news.json', {'at': int(time.time() * 1000), 'clubs': items})
+          score(comps); push('update data')
+          while time.time() - T0 < 50 * 60:
+              if not active(comps, int(time.time() * 1000)): break
+              time.sleep(150)
+              ch, fin, _ = live_merge(comps)
+              if ch:
+                  dump('data/fd.json', {'at': int(time.time() * 1000), 'comps': comps})
+                  if fin: score(comps)
+                  push('live scores')
           PY
-      - name: Save
-        run: |
-          git config user.name "club-brief-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add data/fd.json data/results.json
-          git diff --cached --quiet || (git commit -m "update data" && git pull --rebase origin main && git push)
