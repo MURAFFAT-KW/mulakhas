@@ -1073,7 +1073,10 @@ function loadNews() {
   }).catch(() => { if (!NEWS) NEWS = { clubs: {} }; });
 }
 setTimeout(() => { loadNews(); setInterval(loadNews, 10 * 60000); }, 0);
-const newsOf = (c, k) => (NEWS && NEWS.items && NEWS.items[k || 'news'] && NEWS.items[k || 'news'][c.id]) || [];
+/* لا نعرض أي عنوان بغير لغة الواجهة: إذا ما وصلت الترجمة بعد، يختفي العنوان */
+const hasAr = s => /[\u0600-\u06FF]/.test(s || '');
+const nOK = n => ar() ? (hasAr(n.t) || hasAr(n.ta)) : ((n.l === 'en' && !hasAr(n.t)) || (!!n.te && !hasAr(n.te)));
+const newsOf = (c, k) => ((NEWS && NEWS.items && NEWS.items[k || 'news'] && NEWS.items[k || 'news'][c.id]) || []).filter(nOK);
 /* المصادر المعتمدة فقط — أسماؤها بلغة الواجهة */
 const OUTN = { bbc: ['بي بي سي سبورت', 'BBC Sport'], sky: ['سكاي سبورتس', 'Sky Sports'], ath: ['ذا أثلتيك', 'The Athletic'], grd: ['الغارديان', 'The Guardian'],
   marca: ['ماركا', 'Marca'], as: ['آس', 'AS'], md: ['موندو ديبورتيفو', 'Mundo Deportivo'], sport: ['سبورت', 'Sport'], relevo: ['ريليفو', 'Relevo'],
@@ -1085,7 +1088,7 @@ const OUTN = { bbc: ['بي بي سي سبورت', 'BBC Sport'], sky: ['سكاي 
 const JRN = { 'David Ornstein': ['ديفيد أورنستين', 'https://x.com/David_Ornstein'], 'Fabrizio Romano': ['فابريزيو رومانو', 'https://linktr.ee/fabrizioromano'], 'Matteo Moretto': ['ماتيو موريتو', 'https://x.com/MatteMoretto'],
   'Mario Cortegana': ['ماريو كورتيغانا', 'https://www.youtube.com/@MarioCorteganaYT'], 'Gianluca Di Marzio': ['جانلوكا دي مارزيو', 'https://sport.sky.it/autore/gianluca-di-marzio'], 'Florian Plettenberg': ['فلوريان بليتنبرغ', 'https://x.com/Plettigoal'],
   'Christian Falk': ['كريستيان فالك', 'https://www.bild.de/autor/christian-falk'], 'Loïc Tanzi': ['لويك تانزي', 'https://x.com/Tanziloic'], 'Sacha Tavolieri': ['ساشا تافولييري', 'https://x.com/sachatavolieri'] };
-const nTitle = n => ar() ? (n.ta || n.t) : (n.l === 'en' ? n.t : (n.te || n.t));
+const nTitle = n => ar() ? (hasAr(n.t) ? n.t : n.ta) : ((n.l === 'en' && !hasAr(n.t)) ? n.t : (n.te || n.t));
 const nSrc = n => (OUTN[n.o] || [n.s || '', n.s || ''])[ar() ? 0 : 1];
 const nLink = (n, inner, cls) => `<a class="${cls}" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
 function newsTop(c) {
@@ -1172,7 +1175,7 @@ function pressPage() {
       return `<button class="prs" data-out="${o[0]}"><i style="background:${o[2]}">${o[1]}</i><span><b>${esc(OUTN[o[0]][ar() ? 0 : 1])}</b><small>${n == null ? '…' : n ? n + RT(' خبر', ' stories') : RT('لا توجد أخبار حاليًا', 'No stories yet')}</small></span></button>`;
     }).join('')}</div>`).join('') + `<p class="src">${RT('آخر عناوين كل صحيفة، والعناوين الأجنبية مترجمة آليًا.', 'Latest headlines from each outlet, auto-translated where needed.')}</p>`;
   } else {
-    const L = (PRS && PRS.out && PRS.out[view.out]) || [];
+    const L = ((PRS && PRS.out && PRS.out[view.out]) || []).filter(nOK);
     body = `<button class="prs-back" data-out="">${RT('→ كل الصحف', '← All outlets')}</button>` +
       (!PRS ? loadingCard() : L.length ? `<div class="list">${L.map(n => nLink(n, `<h3>${esc(nTitle(n))}</h3><div class="src"><span>${n.d ? fAgo(n.d) : ''}</span><span>${RT('اقرأ ‹', 'Read ›')}</span></div>`, 'panel news nlink')).join('')}</div>`
         : `<article class="panel rcard"><b>${RT('لا توجد أخبار حاليًا', 'No stories right now')}</b></article>`);
