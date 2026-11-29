@@ -6,7 +6,7 @@
 <title>PALCHETTO</title>
 <link rel="apple-touch-icon" href="mulakhas-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PALCHETTO"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0d0f">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Cinzel:wght@700&family=Montserrat:wght@800&display=swap" rel="stylesheet">
 <style>
 /* VOICE shipped sports product, premium night-match feel
    IDEA the concept screens he supplied: navy glass panels lit by stadium floodlights
@@ -430,6 +430,11 @@ html[data-app=light] .splash.gate:before{background:linear-gradient(180deg,rgba(
 html[data-app=dark]{--acc:#36a81c;--bg:#0b0d0f;--bg2:#111417;--card:#16191c;--card2:#1b1f23;--edge:rgba(255,255,255,.07);--edge2:rgba(139,224,74,.32);--ink:#f4f6f3;--mute:#9aa19a;--chip:rgba(139,224,74,.12);--tab:rgba(14,16,18,.92)}
 html[data-app=light]{--bg:#ffffff;--bg2:#ffffff;--card:#f3f5f2;--card2:#f3f5f2;--edge:#e4e8e2;--edge2:#cfd8c9;--ink:#0e1110;--mute:#687068;--chip:#eef3ea;--tab:rgba(255,255,255,.94)}
 #bg i{filter:grayscale(1)}
+
+.fkby{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+
+.fakkah{direction:ltr;font-family:Montserrat,Inter,sans-serif;font-weight:800;letter-spacing:2px;font-size:11px;display:inline-flex;align-items:center;gap:6px;opacity:.75;color:#fff}
+html[data-app=light] .fakkah{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1554,7 +1559,7 @@ function settingsOld() {
 function splash(first) {
   const tiles = [['1', I.cal, ['المباريات', 'Matches']], ['2', I.score, ['النتائج', 'Results']], ['6', I.ext, ['الحسابات', 'Accounts']]];
   return `<div class="splash" id="splash"><div class="swm">${wordmark(true)}</div><div style="height:30px"></div>
-  ${first ? `<div class="pick"><button data-first="ar">العربية</button><button data-first="en">English</button></div>` : `<div class="qi">${tiles.map(x => `<button data-sq="${x[0]}">${x[1]}${x[2][ar() ? 0 : 1]}</button>`).join('')}</div>`}</div>`;
+  ${first ? `<div class="pick"><button data-first="ar">العربية</button><button data-first="en">English</button></div>` : `<div class="qi">${tiles.map(x => `<button data-sq="${x[0]}">${x[1]}${x[2][ar() ? 0 : 1]}</button>`).join('')}</div>`}</div<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FAKKAH</span></div>`;
 }
 
 /* ============ صفحة الدخول: إيميل أو ضيف ============ */
@@ -1580,7 +1585,7 @@ function gate() {
       <button class="gbtn" data-gdo="guest">${user}${GT('الدخول كضيف', 'Continue as guest')}</button></div>
       <p class="gnote">${GT('عند الدخول بالبريد الإلكتروني تُحفظ أنديتك وإعداداتك في حسابك، وعند الدخول كضيف تُحفظ على هذا الجهاز فقط، ويمكنك التسجيل لاحقًا من الإعدادات.', 'With email, your clubs and settings are kept on your account. As a guest they stay on this device only; you can sign in later from settings.')}</p>`;
   }
-  return `<div class="splash gate" id="splash"><button class="glang" data-gdo="lang" aria-label="Language">${ar() ? 'English' : 'العربية'}</button><div class="swm">${wordmark(true)}</div>${GV.step === 'email' ? `<h2 class="gt">${GT('الدخول بالبريد الإلكتروني', 'Sign in with email')}</h2>` : '<div style="height:30px"></div>'}${body}</div>`;
+  return `<div class="splash gate" id="splash"><button class="glang" data-gdo="lang" aria-label="Language">${ar() ? 'English' : 'العربية'}</button><div class="swm">${wordmark(true)}</div>${GV.step === 'email' ? `<h2 class="gt">${GT('الدخول بالبريد الإلكتروني', 'Sign in with email')}</h2>` : '<div style="height:30px"></div>'}${body}<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FAKKAH</span></div></div>`;
 }
 async function fbAuth(kind, email, pass) {
   if (!FB_KEY) throw new Error(GT('الدخول بالبريد الإلكتروني غير متاح حاليًا، يمكنك الدخول كضيف.', 'Email sign-in isn’t available right now. You can continue as a guest.'));
