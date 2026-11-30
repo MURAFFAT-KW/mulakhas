@@ -435,6 +435,12 @@ html[data-app=light]{--bg:#ffffff;--bg2:#ffffff;--card:#f3f5f2;--card2:#f3f5f2;-
 
 .fakkah{direction:ltr;font-family:Montserrat,Inter,sans-serif;font-weight:800;letter-spacing:2px;font-size:11px;display:inline-flex;align-items:center;gap:6px;opacity:.75;color:#fff}
 html[data-app=light] .fakkah{color:var(--ink)}
+.gform .grem{flex-direction:row;align-items:center;gap:9px;font-size:13.5px;cursor:pointer;user-select:none;position:relative}
+.grem input{position:absolute;opacity:0;width:1px;height:1px}
+.grem .bx{width:22px;height:22px;border-radius:7px;border:2px solid var(--acc);background:rgba(255,255,255,.9);display:grid;place-items:center;color:transparent;transition:.15s;flex:none}
+.grem .bx svg{width:15px;height:15px}
+.grem input:checked+.bx{background:var(--acc);border-color:var(--acc);color:#fff}
+.grem input:focus-visible+.bx{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -572,7 +578,9 @@ const defaults = () => ({ lang: null, theme: 'auto', order: DEFAULT_IDS.slice(),
 let S = defaults();
 try { const raw = localStorage.getItem(STORE_KEY); if (raw) S = Object.assign(defaults(), JSON.parse(raw)); } catch (e) { }
 S.order = S.order.filter(id => BY[id]);
-const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { } };
+const SESS_ACCT = 'mulakhas.acct.session';
+const save = () => { try { if (S.acct && S.acct.noRem) { localStorage.setItem(STORE_KEY, JSON.stringify(Object.assign({}, S, { acct: null }))); sessionStorage.setItem(SESS_ACCT, JSON.stringify(S.acct)); } else { localStorage.setItem(STORE_KEY, JSON.stringify(S)); sessionStorage.removeItem(SESS_ACCT); } } catch (e) { } };
+try { if (!S.acct) { const sa = sessionStorage.getItem('mulakhas.acct.session'); if (sa) S.acct = JSON.parse(sa); } } catch (e) { }
 const ar = () => S.lang !== 'en';
 const t = k => T[k][ar() ? 0 : 1];
 const nm = c => ar() ? c.ar : c.en;
@@ -1559,7 +1567,7 @@ function settingsOld() {
 function splash(first) {
   const tiles = [['1', I.cal, ['المباريات', 'Matches']], ['2', I.score, ['النتائج', 'Results']], ['6', I.ext, ['الحسابات', 'Accounts']]];
   return `<div class="splash" id="splash"><div class="swm">${wordmark(true)}</div><div style="height:30px"></div>
-  ${first ? `<div class="pick"><button data-first="ar">العربية</button><button data-first="en">English</button></div>` : `<div class="qi">${tiles.map(x => `<button data-sq="${x[0]}">${x[1]}${x[2][ar() ? 0 : 1]}</button>`).join('')}</div>`}</div<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FAKKAH</span></div>`;
+  ${first ? `<div class="pick"><button data-first="ar">العربية</button><button data-first="en">English</button></div>` : `<div class="qi">${tiles.map(x => `<button data-sq="${x[0]}">${x[1]}${x[2][ar() ? 0 : 1]}</button>`).join('')}</div>`}</div<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FIKKHA</span></div>`;
 }
 
 /* ============ صفحة الدخول: إيميل أو ضيف ============ */
@@ -1575,6 +1583,7 @@ function gate() {
     body = `<form class="gform" id="gform" autocomplete="on">
       <label><span>${GT('البريد الإلكتروني', 'Email')}</span><input id="gmail" type="email" inputmode="email" autocomplete="email" dir="ltr" value="${esc(GV.email)}" placeholder="name@email.com" required></label>
       <label><span>${GT('كلمة المرور', 'Password')}</span><input id="gpass" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••" minlength="6" required></label>
+      <label class="grem"><input type="checkbox" id="grem"${GV.rem === false ? '' : ' checked'}><span class="bx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>${GT('تذكّر تسجيل دخولي', 'Remember me')}</label>
       ${GV.err ? `<p class="gerr">${esc(GV.err)}</p>` : ''}
       <button class="gbtn pri" type="submit" data-gdo="in"${GV.busy ? ' disabled' : ''}>${GV.busy ? GT('لحظة…', 'One moment…') : GT('دخول', 'Sign in')}</button>
       <button class="gbtn" type="button" data-gdo="up"${GV.busy ? ' disabled' : ''}>${GT('إنشاء حساب جديد', 'Create account')}</button>
@@ -1585,7 +1594,7 @@ function gate() {
       <button class="gbtn" data-gdo="guest">${user}${GT('الدخول كضيف', 'Continue as guest')}</button></div>
       <p class="gnote">${GT('عند الدخول بالبريد الإلكتروني تُحفظ أنديتك وإعداداتك في حسابك، وعند الدخول كضيف تُحفظ على هذا الجهاز فقط، ويمكنك التسجيل لاحقًا من الإعدادات.', 'With email, your clubs and settings are kept on your account. As a guest they stay on this device only; you can sign in later from settings.')}</p>`;
   }
-  return `<div class="splash gate" id="splash"><button class="glang" data-gdo="lang" aria-label="Language">${ar() ? 'English' : 'العربية'}</button><div class="swm">${wordmark(true)}</div>${GV.step === 'email' ? `<h2 class="gt">${GT('الدخول بالبريد الإلكتروني', 'Sign in with email')}</h2>` : '<div style="height:30px"></div>'}${body}<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FAKKAH</span></div></div>`;
+  return `<div class="splash gate" id="splash"><button class="glang" data-gdo="lang" aria-label="Language">${ar() ? 'English' : 'العربية'}</button><div class="swm">${wordmark(true)}</div>${GV.step === 'email' ? `<h2 class="gt">${GT('الدخول بالبريد الإلكتروني', 'Sign in with email')}</h2>` : '<div style="height:30px"></div>'}${body}<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FIKKHA</span></div></div>`;
 }
 async function fbAuth(kind, email, pass) {
   if (!FB_KEY) throw new Error(GT('الدخول بالبريد الإلكتروني غير متاح حاليًا، يمكنك الدخول كضيف.', 'Email sign-in isn’t available right now. You can continue as a guest.'));
@@ -1609,6 +1618,8 @@ async function gateDo(k) {
   if (k === 'guest') { S.acct = { type: 'guest', at: Date.now() }; save(); GV = { step: 'choose', email: '', err: '', busy: false }; fromHash(); return; }
   if (k === 'email') { GV.step = 'email'; GV.err = ''; render(); setTimeout(() => document.getElementById('gmail')?.focus(), 50); return; }
   if (k === 'back') { GV.step = 'choose'; GV.err = ''; render(); return; }
+  { const rb = document.getElementById('grem'); if (rb) GV.rem = rb.checked; }
+  const rem = GV.rem !== false;
   const em = (document.getElementById('gmail')?.value || '').trim(), pw = document.getElementById('gpass')?.value || '';
   GV.email = em;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { GV.err = GT('أدخل بريدًا إلكترونيًا صحيحًا.', 'Enter a valid email.'); render(); return; }
@@ -1618,7 +1629,7 @@ async function gateDo(k) {
     const j = await fbAuth(k, em, pw);
     GV.busy = false;
     if (k === 'reset') { toast(GT('أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك', 'We emailed you a reset link')); render(); return; }
-    S.acct = { type: 'email', email: j.email || em, uid: j.localId, rt: j.refreshToken, tok: j.idToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, at: Date.now() }; save();
+    S.acct = { type: 'email', email: j.email || em, uid: j.localId, rt: j.refreshToken, tok: j.idToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, at: Date.now() }; if (!rem) S.acct.noRem = true; save();
     GV = { step: 'choose', email: '', err: '', busy: false }; await fbBoot(true); if (S.acct && S.acct.needName) { render(); return; } toast(GT('مرحبًا بك! تم تسجيل الدخول', 'Welcome! You’re signed in')); fromHash();
   } catch (e) { GV.busy = false; GV.err = e.message; render(); }
 }
