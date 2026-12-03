@@ -449,6 +449,32 @@ html[data-app=light] .fakkah{color:var(--ink)}
  section.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))!important}
  .tabbar{width:min(680px,calc(100% - 24px))!important}
 }
+
+/* ===== FIKKHA global search ===== */
+#gsrch{position:fixed;inset:0;z-index:55;display:flex;justify-content:center;align-items:flex-start;background:rgba(13,14,13,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:gsf .18s}
+@keyframes gsf{from{opacity:0}}
+#gsrch .gs-p{width:100%;max-width:640px;max-height:88vh;overflow:auto;background:var(--bg2,var(--bg));color:var(--ink);border-radius:0 0 22px 22px;padding:calc(8px + env(safe-area-inset-top)) 10px 10px;border:1px solid var(--edge);border-top:0;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:gsd .2s ease-out}
+html[data-app=dark] #gsrch .gs-p{background:#202320}
+@keyframes gsd{from{transform:translateY(-16px);opacity:0}}
+#gsrch .search{margin:0;height:46px;padding-inline-end:4px}
+#gsrch .search input{-webkit-appearance:none;appearance:none;color:var(--ink);font-family:inherit}
+#gsrch .search input::-webkit-search-cancel-button{display:none}
+.gs-x{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--mute);background:none;border:0;flex:none}.gs-x svg{width:19px;height:19px}
+.gs-h{display:flex;align-items:center;justify-content:space-between;margin:10px 6px 4px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.gs-h button{background:none;border:0;color:var(--acc);font:600 12.5px inherit;font-family:inherit;padding:2px 4px}
+.gs-g{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:3px}
+.gs-r{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:12px;background:none;border:0;color:var(--ink);text-align:start;font-family:inherit}
+.gs-r:hover,.gs-r:focus-visible{background:var(--chip)}
+.gs-i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--chip);color:var(--acc)}
+.gs-i svg{width:19px;height:19px}
+.gs-i .crest,.gs-i .cw,.gs-i svg.crest{width:30px!important;height:30px!important;filter:none!important;margin:0!important}
+.gs-i.cl{background:none}
+.gs-t{flex:1;min-width:0}.gs-t b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-t small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gs-n{text-align:center;color:var(--mute);padding:14px 8px 6px;font-size:13.5px}.gs-n b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:3px}
+.gs-fl{animation:gsfl 1.6s ease-out}
+@keyframes gsfl{0%,40%{box-shadow:0 0 0 3px var(--acc)}}
+@media (min-width:760px){#gsrch{padding-top:7vh}#gsrch .gs-p{border-radius:22px;border-top:1px solid var(--edge);padding-top:10px}}
 </style>
 </head>
 <body>
@@ -736,7 +762,7 @@ function home() {
   const base = homeOld();
   if (view.seg !== 'clubs' || view.q || view.lg) return base;
   const i = base.indexOf('<div class="seg">');
-  return i < 0 ? base : base.slice(0, i) + todayBlock() + `<div class="sec" style="margin-bottom:6px"><span>${I.shield || ''}${RT('أنديتك', 'Your clubs')}</span></div>` + base.slice(i);
+  return i < 0 ? base : base.slice(0, i) + todayBlock() + `<div class="sec" style="margin-bottom:6px"><span>${I.shield || ''}${RT('أنديتك', 'Your clubs')}</span><button class="ib bare" data-a="search" aria-label="${t('search')}" style="width:36px;height:36px">${I.search}</button></div>` + base.slice(i);
 }
 /* ============ صفحة النادي ============ */
 function standingOf(c) {
@@ -1490,7 +1516,7 @@ const canBack = () => view.name !== 'home' || stack.length || S.pin;
 
 /* ============ أجزاء مشتركة ============ */
 function header(title) {
-  return `<header class="top"><div class="l">${canBack() ? `<button class="ib" data-a="back" aria-label="${t('back')}">${I.back}</button>` : ''}<button class="ib bare" data-a="search" aria-label="${t('search')}">${I.search}</button><button class="ib bare bell" data-nav="matches" aria-label="${t('tMatches')}">${I.bell}<i></i></button></div>
+  return `<header class="top"><div class="l">${canBack() ? `<button class="ib" data-a="back" aria-label="${t('back')}">${I.back}</button>` : ''}<button class="ib bare" data-gs="open" aria-label="${RT('بحث', 'Search')}">${I.search}</button><button class="ib bare bell" data-nav="matches" aria-label="${t('tMatches')}">${I.bell}<i></i></button></div>
   <div class="wm">${title || wordmark()}</div><div class="r"><button class="ib bare" data-a="settings" aria-label="${t('settings')}">${I.gear}</button></div></header>`;
 }
 function tabbar() {
@@ -1533,7 +1559,7 @@ function matchCard(c, m, past) {
 }
 function clubPageOld() {
   const c = BY[view.club], fav = S.fav.includes(c.id), ORD = [0, 3, 1, 2, 5, 4, 6], LAB = [['الرئيسية', 'Home'], ['المباريات', 'Fixtures'], ['النتائج', 'Results'], ['الأخبار', 'News'], ['الإشاعات', 'Rumours'], ['الانتقالات', 'Transfers'], ['الحسابات الرسمية', 'Official accounts']];
-  const top = `<div class="htop"><button class="ib" data-a="back" aria-label="${t('back')}">${I.back}</button><span style="display:flex;gap:6px"><button class="ib" data-pin="${c.id}" aria-label="${t('pinIt')}" style="color:${S.pin === c.id ? 'var(--gold)' : ''}">${I.pin}</button><button class="ib" data-fav="${c.id}" aria-label="${t('favs')}" style="color:${fav ? 'var(--gold)' : ''}">${fav ? I.star : I.starO}</button></span></div>`;
+  const top = `<div class="htop"><button class="ib" data-a="back" aria-label="${t('back')}">${I.back}</button><span style="display:flex;gap:6px"><button class="ib" data-gs="open" aria-label="${RT('بحث', 'Search')}">${I.search}</button><button class="ib" data-pin="${c.id}" aria-label="${t('pinIt')}" style="color:${S.pin === c.id ? 'var(--gold)' : ''}">${I.pin}</button><button class="ib" data-fav="${c.id}" aria-label="${t('favs')}" style="color:${fav ? 'var(--gold)' : ''}">${fav ? I.star : I.starO}</button></span></div>`;
   const hero = `<section class="hero">${crest(c)}<h1>${esc(nm(c))}</h1><p>${esc((LEAGUES[c.lg] || [ar() ? c.cAr : c.cEn, ar() ? c.cAr : c.cEn])[ar() ? 0 : 1])}</p>${S.pin === c.id ? `<span class="pin" aria-pressed="true">${I.pin}${t('pinned')}</span>` : ''}</section>`;
   const tb = `<nav class="ctabs" role="tablist">${ORD.map(i => `<button role="tab" data-tab="${i}" aria-selected="${view.tab === i}">${LAB[i][ar() ? 0 : 1]}</button>`).join('')}</nav>`;
   let body = ''; const k = view.tab;
@@ -1732,6 +1758,104 @@ const SPIN = (() => {
   }
   new MutationObserver(start).observe(document.getElementById('app'), { childList: true, subtree: true });
   return { start };
+})();
+/* ============ البحث الشامل (FIKKHA) ============ */
+const GS = (() => {
+  const N = s => nzq(String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  let q = '', all = '', L = [], best = 0, tmr = null;
+  const lgN = k => (LEAGUES[k] || ['', ''])[ar() ? 0 : 1];
+  function idx() {
+    const out = [], mine = visible(), set = RT('الإعدادات', 'Settings');
+    mine.forEach(c => out.push({ g: 'd', ic: crest(c), cl: 1, t: nm(c), s: [S.pin === c.id ? RT('مثبّت كصفحتك الرئيسية', 'Pinned home') : '', S.fav.includes(c.id) ? RT('مفضّل ★', 'Favourite ★') : '', ar() ? c.cAr : c.cEn, lgN(c.lg)].filter(Boolean).join(' · '), k: [c.ar, c.en, c.cAr, c.cEn, (LEAGUES[c.lg] || []).join(' '), c.code].join(' '), club: c.id }));
+    Object.keys(preds()).forEach(id => { const r = predM(id); if (!r || !r.homeTeam) return; const m = normM(r), p = preds()[id]; out.push({ g: 'd', ic: PRED_IC, t: `${nm(m.H)} – ${nm(m.A)}`, s: `${RT('توقعك', 'Your pick')} ${ar() ? p.a + ' - ' + p.h : p.h + ' - ' + p.a} · ${fDay(m.date)}`, k: [m.H.ar, m.H.en, m.A.ar, m.A.en, RT('توقع توقعاتي', 'prediction'), 'توقع prediction'].join(' '), nav: 'preds' }); });
+    const sec = (ic, tt, s, k, o) => out.push(Object.assign({ g: 's', ic, t: tt, s, k }, o));
+    sec(I.homeO, RT('الرئيسية', 'Home'), RT('يومك وأنديتك', 'Your day and clubs'), 'الرئيسيه يومك اليوم home today', { nav: 'home', q: 1 });
+    sec(I.cal, t('tMatches'), RT('اليوم، الجاي، المباشر والنتائج', 'Today, upcoming, live and results'), 'المباريات مباريات جدول مباشر نتائج النتائج تنبيه تنبيهات اشعارات الجرس matches fixtures live results scores alerts notifications bell', { nav: 'matches', q: 1 });
+    sec(PRED_IC, RT('توقعاتي', 'Predict'), RT('توقع النتايج واجمع نقاط', 'Predict scores and earn points'), 'توقعاتي توقع نقاط ترتيب المتصدرين predict predictions points leaderboard', { nav: 'preds', q: 1 });
+    sec(I.trophy, t('leagues'), RT('الدوريات والبطولات', 'Leagues and competitions'), 'البطولات الدوريات دوري بطوله ترتيب leagues competitions standings', { nav: 'leagues', q: 1 });
+    sec(PRESS_IC, RT('الصحف', 'Press'), RT('آخر عناوين الصحف الرياضية', 'Latest sports headlines'), 'الصحف صحف صحيفه اخبار جرايد press news papers headlines', { nav: 'press', q: 1 });
+    sec(I.starO, t('favs'), RT('أنديتك المفضلة', 'Your favourite clubs'), 'المفضله مفضل نجمه favourites favorites star', { nav: 'favs' });
+    sec(I.gear, set, RT('اللغة، المظهر، أنديتك', 'Language, appearance, your clubs'), 'الاعدادات اعدادات settings preferences', { nav: 'settings', q: 1 });
+    sec(I.search, RT('فلترة قائمة الأندية', 'Filter the clubs list'), RT('الرئيسية', 'Home'), 'فلتر فلتره قائمه الاندية بحث filter clubs list', { listq: 1 });
+    sec(I.shield, GT('الحساب', 'Account'), set, 'الحساب حساب تسجيل الدخول خروج ايميل ضيف account login sign in sign out logout email guest', { nav: 'settings', ft: GT('الحساب', 'Account') });
+    sec(I.gear, t('language'), set, 'اللغه لغه language english انجليزي عربي arabic', { nav: 'settings', ft: t('language') });
+    sec(I.moon, t('theme'), set, 'المظهر الوضع الليلي داكن فاتح تلقائي dark light mode theme appearance', { nav: 'settings', ft: t('theme') });
+    sec(I.pin, t('pinSec'), set, 'تثبيت مثبت الصفحه الرئيسيه الوان النادي pin home page club colours theme', { nav: 'settings', ft: t('pinSec') });
+    sec(I.shield, t('myClubs'), set, 'انديتي ترتيب اسحب اخفاء حذف my clubs order reorder hide remove', { nav: 'settings', ft: t('myClubs') });
+    sec(I.plus, t('addClubs'), set, 'اضافه نادي اضف add club clubs', { nav: 'settings', ft: t('addClubs'), fi: 'aq' });
+    sec(I.db, t('liveSec'), set, 'البيانات مصادر المصدر تحديث مباشر data source live football-data update', { nav: 'settings', ft: t('liveSec') });
+    sec(I.gear, t('reset'), set, 'استعاده الافتراضي اعاده ضبط reset defaults restore', { nav: 'settings', fsel: '[data-a=reset]' });
+    const mineIds = new Set(mine.map(c => c.id));
+    CLUBS.filter(c => !mineIds.has(c.id)).forEach(c => out.push({ g: 'l', ic: crest(c), cl: 1, t: nm(c), s: [ar() ? c.cAr : c.cEn, lgN(c.lg), RT('مو ضمن أنديتك', 'Not in your clubs')].join(' · '), k: [c.ar, c.en, c.cAr, c.cEn, (LEAGUES[c.lg] || []).join(' '), c.code].join(' '), club: c.id }));
+    Object.keys(LEAGUES).forEach(k => out.push({ g: 'l', ic: I.trophy, t: lgN(k), s: CLUBS.filter(c => c.lg === k).map(nm).slice(0, 4).join('، '), k: LEAGUES[k].join(' ') + ' دوري league', nav: 'leagues', lg: k }));
+    PRESS.forEach(g => g[2].forEach(o => out.push({ g: 'l', ic: `<b style="font:800 10px Inter,sans-serif;color:#fff;background:${o[2]};width:100%;height:100%;border-radius:10px;display:grid;place-items:center">${esc(o[1])}</b>`, t: OUTN[o[0]][ar() ? 0 : 1], s: RT('صحيفة', 'Outlet') + ' · ' + g[1][ar() ? 0 : 1], k: OUTN[o[0]].join(' ') + ' ' + g[1].join(' ') + ' صحيفه press', nav: 'press', out: o[0] })));
+    const now = Date.now();
+    FDJ_ALL.slice().sort((a, b) => Math.abs(new Date(a.utcDate) - now) - Math.abs(new Date(b.utcDate) - now)).forEach(r => {
+      if (!r.homeTeam || !r.awayTeam) return; const m = normM(r);
+      out.push({ g: 'm', ic: I.cal, t: `${nm(m.H)} – ${nm(m.A)}`, s: `${m.comp ? m.comp[ar() ? 0 : 1] : ''} · ${fDay(m.date)} · ${hasScore(m) ? (ar() ? m.as + ' - ' + m.hs : m.hs + ' - ' + m.as) : fTime(m.date)}${isLive(m) ? ' · ' + RT('مباشر', 'Live') : ''}`, k: [m.H.ar, m.H.en, m.A.ar, m.A.en, r.homeTeam.name, r.awayTeam.name, m.comp ? m.comp.join(' ') : ''].join(' '), mid: hasScore(m) ? m.id : null, club: mineOf(m) ? mineOf(m).id : null, tab: 1 });
+    });
+    return out;
+  }
+  function run() {
+    const w = N(q).split(' ').filter(Boolean); if (!w.length) return null; const nq = w.join(' '), R = [];
+    idx().forEach((it, i) => { const tt = N(it.t), a = tt + ' ' + N(it.s + ' ' + (it.k || '')); if (!w.every(x => a.includes(x))) return; R.push(Object.assign(it, { r: tt.startsWith(nq) ? 0 : tt.includes(nq) ? 1 : w.every(x => tt.includes(x)) ? 2 : 3, i })); });
+    return R.sort((a, b) => a.r - b.r || a.i - b.i);
+  }
+  function html() {
+    const R = run(); L = []; best = 0;
+    const row = it => { L.push(it); return `<button class="gs-r" data-gs="go" data-v="${L.length - 1}"><span class="gs-i${it.cl ? ' cl' : ''}">${it.ic}</span><span class="gs-t"><b>${esc(it.t)}</b><small>${esc(it.s)}</small></span></button>`; };
+    if (!R) return `<p class="gs-h">${RT('وصول سريع', 'Quick links')}</p><div class="gs-g">${idx().filter(x => x.q).map(row).join('')}</div>`;
+    if (!R.length) return `<div class="gs-n"><b>${RT('ما لقينا شي لـ «', 'Nothing found for “') + esc(q.trim()) + RT('»', '”')}</b>${RT('جرّب اسم نادي، دوري، صحيفة، أو قسم مثل «المظهر» أو «التوقعات»', 'Try a club, league, outlet, or a section like “theme” or “predict”')}</div>`;
+    const G = [['d', RT('أنديتك وتوقعاتك', 'Your clubs & picks')], ['s', RT('الأقسام', 'Sections')], ['l', RT('الأندية والبطولات والصحف', 'Clubs, leagues & press')], ['m', t('tMatches')]];
+    const h = G.map(([g, lab]) => { const A = R.filter(x => x.g === g); if (!A.length) return ''; const more = A.length > 8 && all !== g;
+      return `<p class="gs-h"><span>${lab} · ${A.length}</span>${more ? `<button data-gs="all" data-v="${g}">${RT('عرض الكل', 'Show all')}</button>` : ''}</p><div class="gs-g">${(more ? A.slice(0, 8) : A.slice(0, 80)).map(row).join('')}</div>`; }).join('');
+    best = Math.max(0, L.indexOf(R[0])); return h;
+  }
+  const box = () => document.getElementById('gsrch');
+  const refresh = () => { const r = document.getElementById('gsRes'); if (r) r.innerHTML = html(); };
+  function open() {
+    q = ''; all = ''; let o = box(); if (!o) { o = document.createElement('div'); o.id = 'gsrch'; document.body.appendChild(o); }
+    o.dir = ar() ? 'rtl' : 'ltr'; o.setAttribute('data-gs', 'bg');
+    o.innerHTML = `<div class="gs-p" role="dialog" aria-modal="true" aria-label="${RT('بحث', 'Search')}"><label class="search" role="search">${I.search}<input id="gsQ" type="search" dir="auto" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${RT('دوّر في PALCHETTO…', 'Search PALCHETTO…')}" aria-label="${RT('بحث', 'Search')}"><button type="button" class="gs-x" data-gs="close" aria-label="${RT('إغلاق', 'Close')}">${X}</button></label><div id="gsRes">${html()}</div></div>`;
+    document.getElementById('gsQ').focus();
+  }
+  function close() { const o = box(); if (o) o.remove(); }
+  function flash(el) { if (!el) return; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('gs-fl'); void el.offsetWidth; el.classList.add('gs-fl'); }
+  function go(it) {
+    close(); if (!it) return;
+    if (it.listq) { stack.length = 0; view.seg = 'clubs'; view.lg = null; view.showSearch = true; show('home', null, false); setTimeout(() => document.getElementById('q')?.focus(), 40); return; }
+    if (it.mid) { MSHEET = String(it.mid); drawMatch(); return; }
+    if (it.club) { show('club', it.club, true, it.tab != null ? it.tab : 0); return; }
+    const n = it.nav;
+    if (n === 'home') { stack.length = 0; view.seg = 'clubs'; view.lg = null; show('home', null, false); }
+    else if (n === 'favs' || n === 'leagues') { view.seg = n; view.lg = it.lg || null; show('home', null, view.name !== 'home'); }
+    else if (n === 'matches') { if (it.g === 'm') view.mf = 'all'; show('matches'); }
+    else if (n === 'preds') show('preds');
+    else if (n === 'press') { view.out = it.out || null; show('press'); }
+    else if (n === 'settings') {
+      if (view.name !== 'settings') show('settings');
+      setTimeout(() => {
+        let el = it.fsel ? document.querySelector(it.fsel) : null;
+        if (it.ft) el = [...document.querySelectorAll('#app section.card')].find(s => (s.querySelector('h2')?.textContent || '').includes(it.ft)) || el;
+        flash(el); if (it.fi) { try { document.getElementById(it.fi)?.focus({ preventScroll: true }); } catch (e) { } }
+      }, 60);
+    }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-gs]'); if (!b) return;
+    const k = b.dataset.gs;
+    if (k === 'bg' && e.target !== b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (k === 'open') open(); else if (k === 'close' || k === 'bg') close(); else if (k === 'all') { all = b.dataset.v; refresh(); } else if (k === 'go') go(L[+b.dataset.v]);
+  }, true);
+  document.addEventListener('input', e => { if (e.target.id !== 'gsQ') return; q = e.target.value; all = ''; clearTimeout(tmr); tmr = setTimeout(refresh, 120); });
+  document.addEventListener('keydown', e => {
+    if (!box()) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Enter' && e.target.id === 'gsQ') { e.preventDefault(); clearTimeout(tmr); refresh(); if (L.length && q.trim()) go(L[best]); }
+  });
+  return { open, close };
 })();
 /* ============ الرسم ============ */
 function render(keepFocus) {
