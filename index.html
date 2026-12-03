@@ -475,6 +475,70 @@ html[data-app=dark] #gsrch .gs-p{background:#202320}
 .gs-fl{animation:gsfl 1.6s ease-out}
 @keyframes gsfl{0%,40%{box-shadow:0 0 0 3px var(--acc)}}
 @media (min-width:760px){#gsrch{padding-top:7vh}#gsrch .gs-p{border-radius:22px;border-top:1px solid var(--edge);padding-top:10px}}
+
+/* ===== FIKKHA app feel: no sideways scrolling, less vertical scrolling, 44px targets ===== */
+html,body{overscroll-behavior-y:none}
+.ib{width:44px;height:44px}.seg button{height:44px}
+.sec .ib.bare{width:44px!important;height:44px!important;margin:-6px 0}
+.morebtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;margin:0 0 8px;border-radius:14px;border:1px dashed var(--edge2);background:none;color:var(--glow);font:600 13.5px "Readex Pro",sans-serif;cursor:pointer}
+html[data-app=light] .morebtn{color:var(--acc)}
+html[data-club] .morebtn{color:var(--kh)}
+/* home: today's matches stacked (no sideways carousel) */
+.dcar{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible!important;margin:0!important;padding:0 0 4px!important;scroll-snap-type:none!important}
+.dcar>.dcard:nth-child(n+4){display:none}
+.dcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:9px 12px;flex:none;width:100%}
+.dcard .cp{grid-column:1/-1}
+.dcard .dv{margin-top:2px}.dcard .dv .crest,.dcard .dv .cw{width:32px;height:32px}.dcard .dv b{margin-top:3px;font-size:12px}
+.dcard .pwrap{margin:0}
+.hi b{font-size:19px}.sec{margin:12px 2px 8px}
+/* match rows: compact, predict chip close to the row */
+.mr{padding:8px 10px;margin-bottom:6px}
+.day{padding:10px 4px 6px}
+.pwrap.row{margin-top:0}.pwrap.row .pchip{padding:3px 10px}
+.pchip{position:relative}.pchip::after{content:"";position:absolute;inset:-10px -2px}
+.top{grid-template-columns:auto minmax(0,1fr) auto!important}.top .ib{flex:none}.top .l{gap:2px!important}.top .wm{min-width:0;overflow:hidden}.top .wm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec>.btn.ghost{min-height:44px;margin:-4px 0}.rowx .btn,.rowx>button{min-height:44px}
+/* club page: tabs wrap into a grid instead of scrolling sideways */
+.ctabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible!important;position:relative!important;padding:4px 16px 10px!important}
+.ctabs button{height:auto!important;min-height:44px;padding:4px 6px!important;white-space:normal!important;line-height:1.2;font-size:13px!important;text-align:center}
+.accbar .ch{width:18px;height:18px;flex:none;color:currentColor;opacity:.8}html[dir=rtl] .accbar .ch{transform:scaleX(-1)}
+.accbar{padding:10px 14px}.accbar .crest,.accbar .cw{width:38px;height:38px}
+.list>.panel:has(>.rowlink){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.list>.panel>.rowlink{padding:10px 12px;gap:10px;font-size:14px;min-height:52px}.list>.panel>.rowlink:nth-child(-n+2){border-top:0}.list>.panel>.rowlink:nth-child(even){border-inline-start:1px solid var(--edge)}
+html[data-club] .list>.panel>.rowlink{border-color:var(--kedge)}
+.nxc{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center}.nxc>*{grid-column:1/-1}
+.nxc>.pwrap.big{grid-column:1;margin:10px 0 0}.nxc>.pwrap.big+.btn.cal{grid-column:2;height:auto;min-height:44px;margin-top:10px;font-size:13.5px;line-height:1.25;padding:4px 10px}
+.cd{margin-top:8px}.cd span{padding:4px 8px}.cd b{font-size:17px}
+@media (max-width:759px){
+ .hero{padding:calc(58px + env(safe-area-inset-top)) 16px 10px!important}
+ .hero .crest,.hero .cw{width:76px!important;height:76px!important;margin:0 auto 4px!important}
+ .hero h1{font-size:clamp(24px,7vw,32px)!important}
+ .pin{margin-top:8px!important;height:36px}
+ .phero{padding:12px 12px 10px!important;margin:2px 0 10px!important}.phero b{font-size:40px!important}
+ .stats{margin:2px 0 10px}.st{padding:8px 4px}
+ .prs-c{margin:12px 2px 6px!important}.prs{padding:9px 10px!important;min-height:54px!important}.prs-g{gap:8px!important}
+ .feat{min-height:150px!important}
+ .rowlink{padding:11px 14px}
+ main.pad>section.card,main.pad>.card{padding:12px 14px;margin-bottom:10px}.card h2{font-size:16px;margin-bottom:8px}
+ main.pad:has(>section.card [data-setlang]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+ main.pad:has(>section.card [data-setlang])>*{grid-column:1/-1}
+ main.pad>section.card:has([data-setlang]),main.pad>section.card:has([data-theme]){grid-column:auto;padding:10px}
+ section.card:has([data-setlang]) .opts,section.card:has([data-theme]) .opts{padding:3px;gap:3px}
+ section.card:has([data-setlang]) .opts button,section.card:has([data-theme]) .opts button{height:40px;font-size:13px;padding:0 2px}
+ section.card:has([data-theme]) .hint{font-size:11.5px;line-height:1.45}
+ .mi{padding:6px 8px;gap:2px 6px}.mi .crest{width:36px;height:36px}.mi{grid-template-columns:24px 36px minmax(0,1fr)}.acts{grid-column:2/-1;justify-content:flex-end;margin:0}
+ .acts button{width:40px;height:40px}
+ .rowx{padding:6px 8px}.rowx .crest{width:36px;height:36px}.rowx{grid-template-columns:36px minmax(0,1fr) auto}
+ .mine{gap:6px!important}
+}
+@media (min-width:760px){
+ .dcar{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.dcar>.dcard:nth-child(n+4){display:grid}
+ .mrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:start}.mrs>.morebtn,.mrs>.pbonus{grid-column:1/-1}
+ .ctabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .prs-g{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ main.pad:has(>section.card){columns:2;column-gap:12px}main.pad>section.card{break-inside:avoid;display:inline-block;width:100%}main.pad:has(>section.card)>.danger{display:block;width:100%}
+ main.pad>.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}main.pad>.list>.morebtn{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -854,6 +918,11 @@ function clubPage() {
   return html;
 }
 /* ============ صفحة المباريات ============ */
+/* أول عناصر من القائمة + «عرض الكل» (أقل تمرير) */
+function capL(key, arr, n) {
+  n = n || 4; const all = !!(view.cap && view.cap[key]);
+  return arr.slice(0, all ? arr.length : n).join('') + (arr.length > n ? `<button class="morebtn" data-cap="${key}" aria-expanded="${all}">${all ? RT('عرض أقل', 'Show less') : RT('عرض الكل', 'Show all') + ` <span dir="ltr">(${arr.length})</span>`}</button>` : '');
+}
 function mRow(m) {
   const c = mineOf(m), done = isDone(m) && m.hs != null, hl = done && m.hs < m.as, al = done && m.as < m.hs;
   return `<button class="mr${isLive(m) || started(m) ? ' on' : ''}" ${c ? `data-club="${c.id}"` : ''}${hasScore(m) ? ` data-mid="${m.id}"` : ''}><span class="t${hl ? ' lose' : ''}">${crest(m.H)}<b>${esc(nm(m.H))}</b></span><span class="m">${scoreOrTime(m)}<small>${isLive(m) || started(m) ? stTxt(m) : isDone(m) ? RT('انتهت', 'FT') : (sameDay(m.date, new Date()) ? esc(m.comp[ar() ? 0 : 1]) : dayLbl(m.date))}</small></span><span class="t e${al ? ' lose' : ''}"><b>${esc(nm(m.A))}</b>${crest(m.A)}</span></button>`;
@@ -874,15 +943,16 @@ function matchesPage() {
     up.forEach(m => { const k = dKey(m.date); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, d: m.date, ms: [] }); g.ms.push(m); });
     const dayName = d => sameDay(d, now) ? RT('اليوم', 'Today') : sameDay(d, dAdd(1)) ? RT('غدًا', 'Tomorrow') : new Intl.DateTimeFormat(loc(), { weekday: 'long' }).format(d);
     const fullD = d => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long' }).format(d);
-    body = groups.slice(0, 8).map(g => `<div class="day"><b>${dayName(g.d)}</b> · ${fullD(g.d)}</div>${g.ms.slice(0, f === 'all' ? 25 : 40).map(mRow).join('')}`).join('') +
-      (past.length && f !== 'live' ? `<div class="day"><b>${RT('النتائج', 'Results')}</b> · ${RT('آخر ٣ أيام', 'last 3 days')}</div>${past.slice(0, f === 'all' ? 30 : 40).map(mRow).join('')}` : '');
+    body = capL('g' + f, groups.slice(0, 8).map(g => `<div class="day"><b>${dayName(g.d)}</b> · ${fullD(g.d)}</div><div class="mrs">${capL('d' + f + g.k, g.ms.slice(0, f === 'all' ? 25 : 40).map(mRow), 4)}</div>`), 2) +
+      (past.length && f !== 'live' ? `<div class="day"><b>${RT('النتائج', 'Results')}</b> · ${RT('آخر ٣ أيام', 'last 3 days')}</div><div class="mrs">${capL('p' + f, past.slice(0, f === 'all' ? 30 : 40).map(mRow), 3)}</div>` : '');
     if (!body) body = `<p class="empty">${f === 'live' ? RT('لا توجد مباريات مباشرة الآن', 'No live matches right now') : RT('لا توجد مباريات في هذه الفترة', 'No matches in this period')}</p>`;
   }
   return header(`<b style="font:700 20px 'Readex Pro',sans-serif">${t('tMatches')}</b>`) + `<main class="pad"><div class="seg mseg">${segs.map(s => `<button data-mf="${s[0]}" aria-pressed="${f === s[0]}">${s[1]}</button>`).join('')}</div>${body}${tok() ? `<p class="src">${RT('تُحدَّث تلقائيًا', 'Updated automatically')}</p>` : ''}</main>` + tabbar();
 }
 /* أحداث الإضافات */
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-mf],[data-ics]'); if (!b) return;
+  const b = e.target.closest('[data-mf],[data-ics],[data-cap]'); if (!b) return;
+  if (b.dataset.cap) { view.cap = view.cap || {}; view.cap[b.dataset.cap] = !view.cap[b.dataset.cap]; render(); return; }
   if (b.dataset.mf) { view.mf = b.dataset.mf; render(); return; }
   if (b.dataset.ics) icsFor(b.dataset.ics);
 });
@@ -1044,9 +1114,9 @@ function predsPage() {
     <div class="stats">${box(RT('هذا الأسبوع', 'This week'), st.week)}${box(RT('الدقة', 'Accuracy'), st.acc + '%', st.right + RT(' من ', ' of ') + st.done)}${box(RT('أطول سلسلة', 'Best streak'), st.best, '🔥')}</div>
     ${lbCard()}
     <div class="sec"><span>${PRED_IC}${RT('توقّع الآن', 'Predict now')}</span></div>
-    ${open.length ? open.map(mRow).join('') : `<p class="empty">${RT('لا توجد مباريات جديدة لأنديتك متاحة للتوقع الآن', 'No new matches for your clubs to predict right now')}</p>`}
-    ${mine.length ? `<div class="sec"><span>🔒 ${RT('توقعاتي القادمة', 'My upcoming picks')}</span></div>${mine.map(mRow).join('')}` : ''}
-    ${res.length ? `<div class="sec"><span>✅ ${RT('النتائج', 'Results')}</span></div>${res.map(x => mRow(normM(x.m)).replace(/<b>\+?(\d+)<\/b>|· \+\d+/, s => s) + (x.bonus ? `<p class="pbonus">🔥 ${RT('مكافأة السلسلة +2', 'Streak bonus +2')}</p>` : '')).join('')}` : ''}
+    ${open.length ? `<div class="mrs">${capL('po', open.map(mRow), 4)}</div>` : `<p class="empty">${RT('لا توجد مباريات جديدة لأنديتك متاحة للتوقع الآن', 'No new matches for your clubs to predict right now')}</p>`}
+    ${mine.length ? `<div class="sec"><span>🔒 ${RT('توقعاتي القادمة', 'My upcoming picks')}</span></div><div class="mrs">${capL('pm', mine.map(mRow), 4)}</div>` : ''}
+    ${res.length ? `<div class="sec"><span>✅ ${RT('النتائج', 'Results')}</span></div><div class="mrs">${capL('pr', res.map(x => mRow(normM(x.m)).replace(/<b>\+?(\d+)<\/b>|· \+\d+/, s => s) + (x.bonus ? `<p class="pbonus">🔥 ${RT('مكافأة السلسلة +2', 'Streak bonus +2')}</p>` : '')), 4)}</div>` : ''}
     <p class="src">${RT('التوقع متاح لمباريات الأندية في قائمتك فقط، ويُغلق مع بداية المباراة، وتُحسب النقاط من النتيجة الرسمية.', 'Only your clubs’ matches; picks lock at kick-off; points come from real results.')}</p>`;
   }
   return header(`<b style="font:700 20px 'Readex Pro',sans-serif">${RT('توقعاتي', 'My predictions')}</b>`) + `<main class="pad">${body}</main>` + tabbar();
@@ -1574,7 +1644,7 @@ function clubPageOld() {
   } else if (k === 1 || k === 2) {
     const past = k === 2, lv = liveId(c) ? liveMatches(c, past) : null;
     if (liveId(c) && lv === null) body = `<p class="empty">${t('loading')}</p>`;
-    else if (Array.isArray(lv)) body = metaLine(lv[0] ? lv[0].at : Date.now()) + (lv.length ? `<div class="list">${lv.map(m => matchCard(c, m, past)).join('')}</div>` : `<p class="empty">${t('noMatches')}</p>`) + (past ? '' : `<p class="hint">${t('localTime')} · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>`);
+    else if (Array.isArray(lv)) body = metaLine(lv[0] ? lv[0].at : Date.now()) + (lv.length ? `<div class="list">${capL('c' + k, lv.map(m => matchCard(c, m, past)), 5)}</div>` : `<p class="empty">${t('noMatches')}</p>`) + (past ? '' : `<p class="hint">${t('localTime')} · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>`);
     else body = (lv === 'err' ? `<p class="hint" style="color:#ff6b7d">${t('netErr')}</p>` : tok() && !FD[c.id] ? `<p class="hint">${t('noLive')}</p>` : '') + metaLine() + `<div class="list">${DEMO.matches(c, past).map(m => matchCard(c, m, past)).join('')}</div>${past ? '' : `<p class="hint">${t('localTime')} · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</p>`}`;
   } else if (k === 3) {
     body = metaLine() + `<div class="list"><article class="panel feat">${crest(c)}<span class="brk">${t('breaking')}</span><h3>${esc(DEMO.news(c)[0].h)}</h3><small>${esc(DEMO.news(c)[0].src)}</small></article>${DEMO.news(c).slice(1).map(n => `<article class="panel news"><h3>${esc(n.h)}</h3><div class="src"><span>${esc(n.src)} · ${fAgo(n.date)}</span><span>${t('linkLater')}</span></div></article>`).join('')}</div>`;
@@ -1608,10 +1678,10 @@ function settingsOld() {
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-savetok="1" style="flex:1;height:44px">${t('saveTok')}</button>${tok() ? `<button class="btn ghost" data-cleartok="1" style="height:44px">${t('clearTok')}</button>` : ''}</div>
   <p class="hint" id="tkst">${tok() ? (view.tokState === 'bad' ? `<span style="color:#ff6b7d">${t('tokBad')}</span>` : view.tokState === 'ok' ? `<span style="color:#3ddc84">${t('tokOk')}</span>` : view.tokState === 'test' ? t('testing') : t('tokOk')) : t('tokNone')}</p><p class="hint">${t('tokHint')}</p></section>
   <section class="card"><h2>${I.pin}${t('pinSec')}</h2>${S.pin ? `<div class="rowx">${crest(BY[S.pin])}<span class="n" style="font-weight:600">${t('pinHas')}<small style="display:block;color:var(--mute)">${esc(nm(BY[S.pin]))}</small></span><button class="btn ghost" data-unpin="1">${t('unpin')}</button></div><div class="opts" style="margin-top:10px"><button data-ct="1" aria-pressed="${S.clubTheme}">${t('on')}</button><button data-ct="0" aria-pressed="${!S.clubTheme}">${t('off')}</button></div><p class="hint">${t('clubTheme')}</p>` : `<p class="hint" style="margin:0">${t('pinNone')}</p>`}</section>
-  <section class="card"><h2>${I.shield}${t('myClubs')} (${mine.length})</h2><p class="hint" style="margin:-4px 2px 10px">${t('reorder')}</p><ul class="mine" id="mine">${mine.map((id, i) => row(id, i, mine.length)).join('')}</ul></section>
+  <section class="card"><h2>${I.shield}${t('myClubs')} (${mine.length})</h2><p class="hint" style="margin:-4px 2px 10px">${t('reorder')}</p><ul class="mine" id="mine">${mine.slice(0, view.cap && view.cap.sc ? mine.length : 5).map((id, i) => row(id, i, mine.length)).join('')}</ul>${capL('sc', mine.map(() => ''), 5)}</section>
   ${hid.length ? `<section class="card"><h2>${I.eyeOff}${t('hidden')} (${hid.length})</h2><div class="res">${hid.map(id => `<div class="rowx">${crest(BY[id])}<span class="n">${esc(nm(BY[id]))}</span><button class="btn" data-unhide="${id}">${t('show')}</button></div>`).join('')}</div></section>` : ''}
   <section class="card"><h2>${I.plus}${t('addClubs')}</h2><label class="search" style="margin:0">${I.search}<input id="aq" type="search" placeholder="${t('addPh')}" value="${esc(view.addQ)}" autocomplete="off"></label>
-  <div class="res">${pool.slice(0, 30).map(c => `<div class="rowx">${crest(c)}<span class="n">${esc(nm(c))}<small style="display:block;color:var(--mute);font-size:12px">${esc(ar() ? c.cAr : c.cEn)} · ${esc(L2(c))}</small></span><button class="btn" data-add="${c.id}">${t('add')}</button></div>`).join('') || `<p class="hint">${view.addQ ? t('noRes') : t('all')}</p>`}</div></section>
+  <div class="res">${capL('sa', pool.slice(0, 30).map(c => `<div class="rowx">${crest(c)}<span class="n">${esc(nm(c))}<small style="display:block;color:var(--mute);font-size:12px">${esc(ar() ? c.cAr : c.cEn)} · ${esc(L2(c))}</small></span><button class="btn" data-add="${c.id}">${t('add')}</button></div>`), view.addQ ? 30 : 4) || `<p class="hint">${view.addQ ? t('noRes') : t('all')}</p>`}</div></section>
   <section class="card"><h2>${I.db}${t('data')}</h2><p class="hint" style="margin:0">${t('dataHint')}</p></section>
   <button class="danger" data-a="reset">${t('reset')}</button>${note()}</main>` + tabbar();
 }
