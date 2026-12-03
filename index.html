@@ -646,8 +646,8 @@ function loadFDJ() {
     FDJ = j; FDJ_ST = 'ok'; const seen = new Set(); FDJ_ALL = [];
     Object.values(j.comps || {}).forEach(c => (c.matches || []).forEach(m => { if (!seen.has(m.id)) { seen.add(m.id); FDJ_ALL.push(m); } }));
     try { Object.keys(LIVE).forEach(k => delete LIVE[k]); } catch (e) { }
-    if (typeof render === 'function') render();
-  }).catch(() => { if (!FDJ) { FDJ_ST = 'none'; if (typeof render === 'function') render(); } });
+    softRender();
+  }).catch(() => { if (!FDJ) { FDJ_ST = 'none'; softRender(); } });
 }
 function fdLocal(path) {
   const at = FDJ.at || Date.now(), q = new URLSearchParams(path.split('?')[1] || '');
@@ -703,7 +703,7 @@ function tokenCard() {
   return `<article class="panel rcard"><b>${RT('البيانات لم تصل بعد', 'Live data hasn’t arrived yet')}</b><p>${RT('تُضاف المباريات والنتائج والترتيب تلقائيًا وتُحدَّث كل بضع دقائق.', 'Fixtures, results and standings are added automatically from football-data and refresh about every 20 minutes.')}</p></article>`;
 }
 const loadingCard = () => `<article class="panel rcard sk"><i></i><i></i><i></i></article>`;
-const errCard = () => `<article class="panel rcard"><b>${RT('تعذر الاتصال بمصدر البيانات', 'Couldn’t reach the data source')}</b><p>${RT('تحقق من اتصالك بالإنترنت وحاول مرة أخرى بعد قليل.', 'Check your connection or the token in Settings and try again shortly.')}</p></article>`;
+const errCard = () => `<article class="panel rcard"><b>${RT('تعذر الاتصال بمصدر البيانات', 'Couldn’t reach the data source')}</b><p>${RT('تحقق من اتصالك بالإنترنت وحاول مرة أخرى بعد قليل.', 'Check your internet connection and try again shortly.')}</p></article>`;
 function stTxt(m) {
   if (isLive(m)) return `<span class="lv">● ${RT('مباشر', 'Live')}${m.minute ? ' ' + m.minute + "'" : ''}</span>`;
   if (started(m)) return `<span class="lv">● ${RT('جارية الآن', 'In progress')}</span>`;
@@ -741,7 +741,7 @@ function home() {
 /* ============ صفحة النادي ============ */
 function standingOf(c) {
   const code = LGCODE[c.lg]; if (!tok() || !code || !FD[c.id]) return 'na';
-  const r = fdGet(`competitions/${code}/standings`, 30 * 60000); if (!r) return null;
+  const r = fdGet(`competitions/${code}/standings`, 30 * 60000); if (!r) return FDJ && !S.fdToken ? 'na' : null;
   const st = (r.d.standings || []).find(s => s.type === 'TOTAL') || (r.d.standings || [])[0]; if (!st) return 'na';
   const row = st.table.find(x => x.team && x.team.id === FD[c.id]);
   return row ? { pos: row.position, pts: row.points, pl: row.playedGames, of: st.table.length, form: row.form } : 'na';
@@ -785,12 +785,22 @@ function liveCard(c) {
   <div class="dv"><div>${crest(m.H)}<b>${esc(nm(m.H))}</b></div><div><span class="lsc" dir="ltr">${sc}</span><small class="lsub">${sub}</small></div><div>${crest(m.A)}<b>${esc(nm(m.A))}</b></div></div></article>`;
 }
 function icsFor(id) {
-  const c = BY[id], lv = liveMatches(c, false), nx = Array.isArray(lv) && lv.filter(x => x.date > Date.now())[0]; if (!nx) return;
+  const c = BY[id], lv = liveMatches(c, false), nx = Array.isArray(lv) && lv.filter(x => x.date > Date.now())[0]; if (!nx) { toast(RT('ما في مباراة قادمة نضيفها', 'No upcoming match to add')); return; }
   const H = nx.home ? c : nx.opp, A = nx.home ? nx.opp : c, z = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const end = new Date(nx.date.getTime() + 2 * 36e5);
   const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PALCHETTO//AR', 'BEGIN:VEVENT', 'UID:cb-' + id + '-' + nx.date.getTime() + '@palchetto', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(nx.date), 'DTEND:' + z(end),
     'SUMMARY:' + nm(H) + ' × ' + nm(A), 'DESCRIPTION:' + nx.comp[ar() ? 0 : 1], 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:' + nm(H) + ' × ' + nm(A), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = 'match.ics'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+  saveICS('palchetto-match.ics', new Blob([txt], { type: 'text/calendar' })).then(r => { if (r === 'ok') toast(RT('تجهّز ملف التقويم — افتحه واضغط «إضافة» عشان ينحفظ الموعد', 'Calendar file ready — open it and tap “Add” to save the match')); else if (r === 'fail') toast(RT('ما قدرنا نفتح ملف التقويم على هذا الجهاز', 'Couldn’t open the calendar file on this device')); });
+}
+/* ملف التقويم: المشاركة أولًا (أضمن على الآيفون حتى من الشاشة الرئيسية) ← data: على iOS ← تنزيل عادي */
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function saveICS(name, blob) {
+  let f = null; try { f = new File([blob], name, { type: 'text/calendar' }); } catch (e) { }
+  if (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return 'ok'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+  try {
+    if (isIOS()) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(await blob.text()); return 'ok'; }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 4000); return 'ok';
+  } catch (e) { return 'fail'; }
 }
 function clubPage() {
   const c = BY[view.club];
@@ -854,7 +864,7 @@ document.addEventListener('click', e => {
 setInterval(() => {
   document.querySelectorAll('[data-cd]').forEach(el => { const p = cdParts(+el.dataset.cd - Date.now()); el.querySelectorAll('b').forEach((b, i) => (b.textContent = String(p[i]).padStart(2, '0'))); });
 }, 20000);
-setInterval(() => { if (tok() && (view.name === 'matches' || view.name === 'home') && document.visibilityState === 'visible' && !document.activeElement?.matches('input')) render(); }, 120000);
+setInterval(() => { if (tok() && (view.name === 'matches' || view.name === 'home') && document.visibilityState === 'visible' && !document.activeElement?.matches('input')) softRender(); }, 120000);
 
 /* الإعدادات: بدل خانة الرمز، حالة البيانات */
 function settings() {
@@ -862,7 +872,7 @@ function settings() {
   const cut = lab => { const i = html.indexOf(lab); if (i < 0) return; const s = html.lastIndexOf('<section', i), e = html.indexOf('</section>', i) + 10; if (s >= 0 && e > 9) html = html.slice(0, s) + '@@' + html.slice(e); };
   cut(t('liveSec'));
   const st = FDJ ? `<span style="color:#3ddc84">● ${RT('متصل', 'Connected')}</span> — ${RT('آخر تحديث', 'Last update')}: ${fDay(new Date(FDJ.at))} ${fTime(new Date(FDJ.at))}` : FDJ_ST === 'loading' ? RT('جارٍ التحقق…', 'Checking…') : RT('بانتظار أول تحديث', 'Waiting for the first update from GitHub');
-  html = html.replace('@@', `<section class="card"><h2>${I.db}${t('liveSec')}</h2><p class="hint" style="margin:0">${st}</p><p class="hint" style="margin:8px 0 0">${RT('تُحدَّث المباريات والترتيب تلقائيًا، والنتائج المباشرة كل ٣ دقائق أثناء المباريات.', 'Source: football-data.org — refreshes about every 20 minutes; live scores are slightly delayed on the free plan.')}</p></section>`);
+  html = html.replace('@@', `<section class="card"><h2>${I.db}${t('liveSec')}</h2><p class="hint" style="margin:0">${st}</p><p class="hint" style="margin:8px 0 0">${RT('المصدر: football-data.org — تُحدَّث المباريات والنتائج والترتيب تلقائيًا كل ٢٠ دقيقة تقريبًا، والنتيجة المباشرة قد تتأخر قليلًا.', 'Source: football-data.org — refreshes about every 20 minutes; live scores are slightly delayed on the free plan.')}</p></section>`);
   cut(t('data')); html = html.replace('@@', '');
   return html;
 }
@@ -918,8 +928,12 @@ function scorePred(p, m) {
   return { pts: 0, k: 'miss' };
 }
 /* الحسبة الكاملة: كل توقع انتهت مباراته + بونص كل ٣ صح ورا بعض */
+/* نحفظ نسخة صغيرة من المباراة لما تخلص، عشان التوقع ونقاطه ما يختفون لما تطلع المباراة من نافذة البيانات */
+const slimT = t => t && { id: t.id, name: t.name, shortName: t.shortName, tla: t.tla, crest: t.crest };
+const slimM = m => ({ id: m.id, utcDate: m.utcDate, status: m.status, homeTeam: slimT(m.homeTeam), awayTeam: slimT(m.awayTeam), score: { fullTime: (m.score && m.score.fullTime) || {} }, competition: m.competition && { code: m.competition.code, name: m.competition.name } });
+function predM(id) { const m = rawM(id), P = preds()[id]; if (m && P && isDone(m) && m.score && m.score.fullTime && m.score.fullTime.home != null && !P.snap) { P.snap = slimM(m); save(); } return m || (P && P.snap) || null; }
 function predStats() {
-  const P = preds(), list = Object.keys(P).map(id => ({ id, p: P[id], m: rawM(id) })).sort((x, y) => new Date(x.p.date) - new Date(y.p.date));
+  const P = preds(), list = Object.keys(P).map(id => ({ id, p: P[id], m: predM(id) })).sort((x, y) => new Date(x.p.date) - new Date(y.p.date));
   let total = 0, week = 0, done = 0, right = 0, run = 0, best = 0; const wk = Date.now() - 7 * 864e5;
   list.forEach(x => {
     const r = x.m ? scorePred(x.p, x.m) : null; x.r = r; if (!r) return;
@@ -932,7 +946,7 @@ function predStats() {
 /* شارة التوقع على بطاقات المباريات */
 function predChip(m) {
   const P = preds()[m.id];
-  const raw = rawM(m.id) || null;
+  const raw = P ? predM(m.id) : (rawM(m.id) || null);
   if (P) {
     const r = raw ? scorePred(P, raw) : null;
     if (r) return `<span class="pchip ${r.pts ? 'ok' : 'no'}">${r.pts ? '✅' : '❌'} ${RT('توقعك', 'You')} <b dir="ltr">${ar() ? P.a + '-' + P.h : P.h + '-' + P.a}</b>${r.pts ? ' · +' + r.pts : ''}</span>`;
@@ -1096,7 +1110,7 @@ function loadNews() {
   fetch('data/news.json?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j) { if (!NEWS) NEWS = { clubs: {} }; return; }
     const ch = !NEWS || NEWS.at !== j.at; NEWS = j;
-    if (ch && typeof view !== 'undefined' && view.name === 'club' && !document.getElementById('psheet')) render();
+    if (ch && typeof view !== 'undefined' && view.name === 'club' && !document.getElementById('psheet')) softRender();
   }).catch(() => { if (!NEWS) NEWS = { clubs: {} }; });
 }
 setTimeout(() => { loadNews(); setInterval(loadNews, 10 * 60000); }, 0);
@@ -1117,7 +1131,8 @@ const JRN = { 'David Ornstein': ['ديفيد أورنستين', 'https://x.com/D
   'Christian Falk': ['كريستيان فالك', 'https://www.bild.de/autor/christian-falk'], 'Loïc Tanzi': ['لويك تانزي', 'https://x.com/Tanziloic'], 'Sacha Tavolieri': ['ساشا تافولييري', 'https://x.com/sachatavolieri'] };
 const nTitle = n => ar() ? (hasAr(n.t) ? n.t : n.ta) : ((n.l === 'en' && !hasAr(n.t)) ? n.t : (n.te || n.t));
 const nSrc = n => (OUTN[n.o] || [n.s || '', n.s || ''])[ar() ? 0 : 1];
-const nLink = (n, inner, cls) => `<a class="${cls}" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+const safeU = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const nLink = (n, inner, cls) => `<a class="${cls}" href="${esc(safeU(n.u))}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
 function newsTop(c) {
   const n = newsOf(c)[0]; if (!n) return '';
   return nLink(n, `${crest(c)}<span class="brk">${RT('آخر الأخبار', 'Latest')}</span><h3>${esc(nTitle(n))}</h3><small>${esc(nSrc(n))}${n.d ? ' · ' + fAgo(n.d) : ''}</small>`, 'panel feat nlink');
@@ -1137,7 +1152,7 @@ let TRF = null;
 function loadTrf() {
   fetch('data/transfers.json?v=' + Math.floor(Date.now() / 1800000), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     const ch = !TRF || (j && TRF.at !== j.at); TRF = j || { clubs: {} };
-    if (ch && typeof view !== 'undefined' && view.name === 'club' && view.tab === 5) render();
+    if (ch && typeof view !== 'undefined' && view.name === 'club' && view.tab === 5) softRender();
   }).catch(() => { if (!TRF) TRF = { clubs: {} }; });
 }
 setTimeout(() => { loadTrf(); setInterval(loadTrf, 30 * 60000); }, 0);
@@ -1161,7 +1176,7 @@ function trRow(x, dir) {
 /* سطر المصدر: الصحيفة + الصحفي (برابط حسابه) */
 function srcLine(n) {
   const J = n.j && JRN[n.j];
-  return `<div class="src"><span>${esc(nSrc(n))}${J ? ` · <a class="jr" href="${esc(J[1])}" target="_blank" rel="noopener noreferrer">${esc(ar() ? J[0] : n.j)} ↗</a>` : ''}${n.d ? ' · ' + fAgo(n.d) : ''}</span><a class="rd" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer">${RT('المصدر ‹', 'Source ›')}</a></div>`;
+  return `<div class="src"><span>${esc(nSrc(n))}${J ? ` · <a class="jr" href="${esc(J[1])}" target="_blank" rel="noopener noreferrer">${esc(ar() ? J[0] : n.j)} ↗</a>` : ''}${n.d ? ' · ' + fAgo(n.d) : ''}</span><a class="rd" href="${esc(safeU(n.u))}" target="_blank" rel="noopener noreferrer">${RT('المصدر ‹', 'Source ›')}</a></div>`;
 }
 function trfList(c) {
   if (!NEWS) return loadingCard();
@@ -1190,7 +1205,7 @@ let PRS = null;
 function loadPress() {
   fetch('data/press.json?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
     const ch = !PRS || (j && PRS.at !== j.at); PRS = j || { out: {} };
-    if (ch && typeof view !== 'undefined' && view.name === 'press') render();
+    if (ch && typeof view !== 'undefined' && view.name === 'press') softRender();
   }).catch(() => { if (!PRS) PRS = { out: {} }; });
 }
 setTimeout(() => { loadPress(); setInterval(loadPress, 10 * 60000); }, 0);
@@ -1242,7 +1257,7 @@ async function fbBoot(fresh) {
     const u = (await fbReq('users/' + S.acct.uid)) || {};
     if (u.name) { S.acct.name = u.name; delete S.acct.needName; } else S.acct.needName = true;
     const P = preds(), R = u.picks || {};
-    Object.keys(R).forEach(id => { const x = R[id], m = rawM(id); P[id] = { h: x.h, a: x.a, date: (m && m.utcDate) || (P[id] && P[id].date) || new Date(x.at).toISOString(), at: x.at }; });
+    Object.keys(R).forEach(id => { const x = R[id], m = rawM(id); P[id] = { h: x.h, a: x.a, date: (m && m.utcDate) || (P[id] && P[id].date) || new Date(x.at).toISOString(), at: x.at, snap: P[id] && P[id].snap }; });
     for (const id of Object.keys(P)) { const m = rawM(id); if (!R[id] && m && notStarted(m)) await fbPick(id, P[id], true); }
     save();
   } catch (e) { if (fresh && !S.acct.name) S.acct.needName = true; }
@@ -1286,7 +1301,7 @@ async function loadLB() {
   try {
     const r = await fetch(FB_DB + '/leaderboard.json'); if (!r.ok) return;
     const j = await r.json(); const top = j && Array.isArray(j.top) ? j.top.filter(Boolean) : null;
-    if (top && JSON.stringify(top) !== JSON.stringify(LBD)) { LBD = top; window.__LB = top; if (view && view.name === 'preds' && !document.getElementById('psheet')) render(); }
+    if (top && JSON.stringify(top) !== JSON.stringify(LBD)) { LBD = top; window.__LB = top; if (view && view.name === 'preds' && !document.getElementById('psheet')) softRender(); }
   } catch (e) { }
 }
 /* الضيف: نذكره إنه لازم يسجل عشان يدخل الترتيب */
@@ -1357,7 +1372,7 @@ function applyTheme() {
   document.documentElement.dataset.app = dark ? 'dark' : 'light';
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
 }
-const themeTimer = setInterval(() => { const before = document.documentElement.dataset.app; applyTheme(); if (before !== document.documentElement.dataset.app && S.lang) render(); }, 60000);
+const themeTimer = setInterval(() => { const before = document.documentElement.dataset.app; applyTheme(); if (before !== document.documentElement.dataset.app && S.lang) softRender(); }, 60000);
 
 /* ============ أيقونات (خط واحد متناسق) ============ */
 const sv = (p, f) => `<svg viewBox="0 0 24 24" fill="${f ? 'currentColor' : 'none'}" stroke="${f ? 'none' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -1415,7 +1430,7 @@ function refreshLogo(id) {
   const c = BY[id]; if (!c || !c.tsdbId || LOGOTRY.has(id)) return; LOGOTRY.add(id);
   fetch('https://www.thesportsdb.com/api/v1/json/3/lookupteam.php?id=' + c.tsdbId).then(r => r.json()).then(j => {
     const t = j && j.teams && j.teams[0], u = t && (t.strBadge || t.strTeamBadge);
-    if (u && u !== c.logoUrl && !BADIMG.has(u)) { LOGOFIX[id] = u; try { localStorage.setItem('mulakhas.logos', JSON.stringify(LOGOFIX)); } catch (e) { } render(); }
+    if (u && u !== c.logoUrl && !BADIMG.has(u)) { LOGOFIX[id] = u; try { localStorage.setItem('mulakhas.logos', JSON.stringify(LOGOFIX)); } catch (e) { } softRender(); }
   }).catch(() => { });
 }
 window.__badimg = el => {
@@ -1440,7 +1455,7 @@ function crestSvg(c) {
   <circle cx="40" cy="40" r="37" fill="${edge}"/>
   <circle cx="40" cy="40" r="32" fill="url(#${n}f)"/>
   <circle cx="40" cy="40" r="32" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="1"/>
-  <text x="40" y="41" text-anchor="middle" dominant-baseline="central" font-family="Inter,'Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="${c.code.length > 3 ? 15 : 18}" letter-spacing=".6" fill="${s2}">${c.code}</text></svg>`;
+  <text x="40" y="41" text-anchor="middle" dominant-baseline="central" font-family="Inter,'Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="${c.code.length > 3 ? 15 : 18}" letter-spacing=".6" fill="${s2}">${esc(c.code)}</text></svg>`;
 }
 /* ============ ثيم النادي ============ */
 function accOf(c) { let a = lum(c.c1) < .62 ? c.c1 : lum(c.c2) < .8 ? mixc(c.c2, '#000000', lum(c.c2) > .5 ? .28 : 0) : mixc(c.c1, '#000000', .45); if (lum(a) < .08) a = mixc(c.c1 === a ? c.c2 : c.c1, '#000000', .2); if (lum(a) < .08 || lum(a) > .6) a = '#2e9a17'; return a; }
@@ -1451,7 +1466,9 @@ function applyClubThemeOld() { const c = themeClub(), st = document.documentElem
 const app = document.getElementById('app');
 let view = { name: 'home', club: null, tab: 0, seg: 'clubs', q: '', addQ: '', lg: null };
 const visible = () => { const f = S.order.filter(id => S.fav.includes(id) && !S.hidden.includes(id)), o = S.order.filter(id => !S.fav.includes(id) && !S.hidden.includes(id)); return f.concat(o).map(id => BY[id]); };
-const match = (c, q) => { q = q.trim().toLowerCase(); if (!q) return true; const L = LEAGUES[c.lg] || ['', '']; return [c.ar, c.en, c.cAr, c.cEn, L[0], L[1], c.code].some(s => s.toLowerCase().includes(q)); };
+/* بحث عربي مرن: أإآ←ا، ة←ه، ى←ي، بدون تشكيل أو تطويل، وبدون فرق بالحروف الإنجليزية وعلاماتها */
+const nzq = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+const match = (c, q) => { q = nzq(q); if (!q) return true; const L = LEAGUES[c.lg] || ['', '']; return [c.ar, c.en, c.cAr, c.cEn, L[0], L[1], c.code].some(s => nzq(s).includes(q)); };
 const L2 = c => (LEAGUES[c.lg] || ['', ''])[ar() ? 0 : 1];
 const stack = [];
 function show(name, club, push, tab) {
@@ -1575,7 +1592,7 @@ function settingsOld() {
 function splash(first) {
   const tiles = [['1', I.cal, ['المباريات', 'Matches']], ['2', I.score, ['النتائج', 'Results']], ['6', I.ext, ['الحسابات', 'Accounts']]];
   return `<div class="splash" id="splash"><div class="swm">${wordmark(true)}</div><div style="height:30px"></div>
-  ${first ? `<div class="pick"><button data-first="ar">العربية</button><button data-first="en">English</button></div>` : `<div class="qi">${tiles.map(x => `<button data-sq="${x[0]}">${x[1]}${x[2][ar() ? 0 : 1]}</button>`).join('')}</div>`}</div<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FIKKHA</span></div>`;
+  ${first ? `<div class="pick"><button data-first="ar">العربية</button><button data-first="en">English</button></div>` : `<div class="qi">${tiles.map(x => `<button data-sq="${x[0]}">${x[1]}${x[2][ar() ? 0 : 1]}</button>`).join('')}</div>`}<div class="fkby"><span class="fakkah"><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 8V2h6" stroke="#F5B800" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>FIKKHA</span></div></div>`;
 }
 
 /* ============ صفحة الدخول: إيميل أو ضيف ============ */
@@ -1726,11 +1743,17 @@ function render(keepFocus) {
   app.innerHTML = !S.lang ? splash(true) : !S.acct ? gate() : S.acct.needName ? nameGate() : view.name === 'club' ? clubPage() : view.name === 'settings' ? settings() : view.name === 'matches' ? matchesPage() : view.name === 'preds' ? predsPage() : view.name === 'press' ? pressPage() : home();
   if (f) { const el = document.getElementById(f); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) { } } }
 }
+/* تحديث بالخلفية (بيانات/مظهر/شعار): ما نعيد الرسم إذا المستخدم يكتب، أو بصفحة الدخول/البداية، أو فيه نافذة مفتوحة */
+function softRender() {
+  if (!S.lang || !S.acct || S.acct.needName || document.getElementById('splash') || document.querySelector('#app .modal')) return;
+  const a = document.activeElement; if (a && a.matches && a.matches('input,textarea,select')) return;
+  render();
+}
 function fromHash() {
   const h = location.hash.slice(1);
   if (h === 'prefs') show('settings', null, false);
   else if (h.startsWith('club-') && BY[h.slice(5)]) show('club', h.slice(5), false);
-  else if (h === 'matches') show('matches', null, false);
+  else if (h === 'matches' || h === 'preds' || h === 'press') { if (h === 'press') view.out = null; show(h, null, false); }
   else if (h === 'home') show('home', null, false);
   else if (S.pin && BY[S.pin]) show('club', S.pin, false);
   else show('home', null, false);
@@ -1766,7 +1789,7 @@ app.addEventListener('click', e => {
   if (d.add) { S.order.push(d.add); save(); render(); toast(t('added')); return; }
   if (d.setlang) { S.lang = d.setlang; save(); render(); return; }
   if (d.theme) { S.theme = d.theme; save(); applyTheme(); render(); return; }
-  if (d.yes) { const keep = S.lang; S = defaults(); S.lang = keep; save(); applyTheme(); document.querySelector('.modal')?.remove(); render(); toast(t('done')); return; }
+  if (d.yes) { const keep = S.lang, ka = S.acct, kp = S.preds; S = defaults(); S.lang = keep; S.acct = ka; if (kp) S.preds = kp; save(); applyTheme(); document.querySelector('.modal')?.remove(); render(); toast(t('done')); return; }
   if (d.no) { document.querySelector('.modal')?.remove(); return; }
   if (d.a === 'settings') { show('settings'); return; }
   if (d.a === 'addclub') { show('settings'); setTimeout(() => { const i = document.getElementById('aq'); if (i) { const cd = i.closest('.card'); window.scrollTo({ top: Math.max(0, cd.getBoundingClientRect().top + window.scrollY - 80), behavior: 'smooth' }); try { i.focus({ preventScroll: true }); } catch (e) { } } }, 60); return; }
@@ -1781,6 +1804,7 @@ app.addEventListener('pointermove', e => { if (!drag) return; const list = docum
 const endDrag = () => { if (!drag) return; const ids = [...document.querySelectorAll('#mine .mi')].map(li => li.dataset.id); S.order = ids.concat(S.order.filter(id => !ids.includes(id))); save(); drag = null; render(); };
 app.addEventListener('pointerup', endDrag); app.addEventListener('pointercancel', endDrag);
 
+app.addEventListener('submit', e => { if (e.target.id === 'gform') { e.preventDefault(); gateDo('in'); } });
 applyTheme();
 if (!S.lang) { S.lang = 'ar'; save(); }
 if (S.acct) { render(); app.innerHTML = splash(false); window.__spl = setTimeout(() => { fromHash(); }, 2900); } else render();
@@ -1788,5 +1812,3 @@ if (S.acct) { render(); app.innerHTML = splash(false); window.__spl = setTimeout
 </script>
 </body>
 </html>
-
-app.addEventListener('submit', e => { if (e.target.id === 'gform') { e.preventDefault(); gateDo('in'); } });
