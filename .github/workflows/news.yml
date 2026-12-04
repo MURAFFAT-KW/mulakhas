@@ -490,11 +490,49 @@ jobs:
                   print('leaderboard', len(top))
               except Exception as x: print('score', x)
 
+          # ---------- الأهداف المتوقعة xG (Understat — الدوريات الخمس الكبرى) ----------
+          XGL = {'EPL': ['ars', 'liv', 'mun', 'mci', 'che', 'tot', 'new', 'avl'], 'La_liga': ['rma', 'fcb', 'atm', 'sev', 'vil', 'rso', 'ath'],
+                 'Serie_A': ['juv', 'acm', 'int', 'nap', 'rom', 'ata'], 'Bundesliga': ['bay', 'bvb', 'b04', 'rbl'], 'Ligue_1': ['psg', 'om', 'mon']}
+          XGN = {'ars': 'arsenal', 'liv': 'liverpool', 'mun': 'manchester united', 'mci': 'manchester city', 'che': 'chelsea', 'tot': 'tottenham', 'new': 'newcastle united', 'avl': 'aston villa',
+                 'rma': 'real madrid', 'fcb': 'barcelona', 'atm': 'atletico madrid', 'sev': 'sevilla', 'vil': 'villarreal', 'rso': 'real sociedad', 'ath': 'athletic club',
+                 'juv': 'juventus', 'acm': 'ac milan', 'int': 'inter', 'nap': 'napoli', 'rom': 'roma', 'ata': 'atalanta',
+                 'bay': 'bayern munich', 'bvb': 'borussia dortmund', 'b04': 'bayer leverkusen', 'rbl': 'rasenballsport leipzig', 'psg': 'paris saint germain', 'om': 'marseille', 'mon': 'monaco'}
+          def fetch_xg():
+              import codecs
+              now = dt.datetime.utcnow(); season = now.year if now.month >= 7 else now.year - 1
+              hd = dict(UA); hd['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
+              out = {}
+              for lg, ids in XGL.items():
+                  teams = None
+                  try:  # الطريقة الجديدة
+                      h2 = dict(hd); h2['X-Requested-With'] = 'XMLHttpRequest'; h2['Referer'] = 'https://understat.com/league/%s/%d' % (lg, season)
+                      r = json.load(urllib.request.urlopen(urllib.request.Request('https://understat.com/getLeagueData/%s/%d' % (lg, season), headers=h2), timeout=20))
+                      teams = r.get('teams')
+                  except Exception as x: print('xg api', lg, x)
+                  if not teams:
+                      try:  # الطريقة القديمة: JSON داخل الصفحة
+                          html = urllib.request.urlopen(urllib.request.Request('https://understat.com/league/%s/%d' % (lg, season), headers=hd), timeout=20).read().decode('utf-8', 'ignore')
+                          m = re.search(r"teamsData\s*=\s*JSON\.parse\('(.*?)'\)", html)
+                          if m: teams = json.loads(codecs.decode(m.group(1), 'unicode_escape').encode('latin-1').decode('utf-8'))
+                      except Exception as x: print('xg page', lg, x)
+                  if not teams: continue
+                  for t in teams.values():
+                      nmx = re.sub(r'\s+', ' ', unicodedata.normalize('NFKD', t.get('title') or '').encode('ascii', 'ignore').decode().lower()).strip()
+                      cid = next((i for i in ids if XGN[i] == nmx), None)
+                      hist = t.get('history') or []
+                      if not cid or not hist: continue
+                      xg = sum(float(h.get('xG') or 0) for h in hist); xga = sum(float(h.get('xGA') or 0) for h in hist)
+                      out[cid] = {'xg': round(xg, 1), 'xga': round(xga, 1), 'n': len(hist)}
+              print('xg teams', len(out))
+              if out: dump('data/xg.json', {'at': int(time.time() * 1000), 'season': season, 'src': 'Understat', 't': out})
+
           # ---------- التشغيل ----------
           # MODE=live : النتائج أولًا (ترفع فورًا)، بعدها متابعة المباريات الجارية كل دقيقتين
           # MODE=news : الأخبار والصحف والترجمة (ملف تشغيل مستقل حتى ما يأخر النتائج)
           MODE = os.environ.get('MODE', 'live')
           if MODE == 'news':
+              try: fetch_xg(); push('update xg')
+              except Exception as x: print('xg', x)
               nw = load('data/news.json', {})
               res = fetch_sources()
               translate_all(res, nw)
