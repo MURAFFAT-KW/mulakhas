@@ -534,11 +534,23 @@ html[data-club] .list>.panel>.rowlink{border-color:var(--kedge)}
 @media (min-width:760px){
  .dcar{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.dcar>.dcard:nth-child(n+4){display:grid}
  .mrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:start}.mrs>.morebtn,.mrs>.pbonus{grid-column:1/-1}
- .ctabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .ctabs{grid-template-columns:repeat(8,minmax(0,1fr))}
  .prs-g{grid-template-columns:repeat(4,minmax(0,1fr))!important}
  main.pad:has(>section.card){columns:2;column-gap:12px}main.pad>section.card{break-inside:avoid;display:inline-block;width:100%}main.pad:has(>section.card)>.danger{display:block;width:100%}
  main.pad>.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}main.pad>.list>.morebtn{grid-column:1/-1}
 }
+.sxp{display:grid;gap:10px}.sxp .panel{padding:12px}
+.sxh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px}.sxh b{font:700 15px 'Readex Pro',sans-serif}.sxh small{color:var(--mute);font-size:11.5px}
+.sxg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sxg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sxg>div{border-radius:12px;padding:7px 4px;text-align:center;background:color-mix(in srgb,currentColor 6%,transparent)}
+.sxg b{display:block;font:800 19px Inter,sans-serif;line-height:1.3}.sxg small{display:block;color:var(--mute);font-size:11px}
+.sxg .W b{color:#16a34a}.sxg .L b{color:#dc2626}
+.wdl{display:flex;height:9px;border-radius:6px;overflow:hidden;margin:10px 0 2px;gap:2px}.wdl i{display:block}.wdl .W{background:#16a34a}.wdl .D{background:#8c8f8c}.wdl .L{background:#dc2626}
+.scl{display:grid;gap:0}.scr{display:grid;grid-template-columns:22px minmax(0,1fr) 44px 44px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--edge);font-size:14px}
+.scr:first-child{border-top:0;padding-top:0;color:var(--mute);font-size:11.5px}.scr>span:nth-child(n+3){text-align:center}.scr>span:first-child{color:var(--mute);font-size:12px;text-align:center}
+.scr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.scr .nm small{color:var(--mute);font-weight:400;font-size:11.5px;margin-inline-start:4px}.scr b{font:800 16px Inter,sans-serif}
+html[data-club] .scr{border-color:var(--kedge)}
+@media (min-width:760px){.sxp{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 </style>
 </head>
 <body>
@@ -894,7 +906,7 @@ async function saveICS(name, blob) {
 }
 function clubPage() {
   const c = BY[view.club];
-  if (![0, 1, 2, 3, 4, 5, 6].includes(view.tab)) view.tab = 0;
+  if (![0, 1, 2, 3, 4, 5, 6, 7].includes(view.tab)) view.tab = 0;
   let html = clubPageOld();
   /* تبويبات حقيقية بس: الرئيسية، المباريات، النتائج، الحسابات */
   if (view.tab === 0) {
@@ -908,6 +920,9 @@ function clubPage() {
   } else if (view.tab === 4 || view.tab === 5) {
     const i = html.indexOf('<main class="pad">'), j = html.lastIndexOf('</main>');
     html = html.slice(0, i) + '<main class="pad">' + (view.tab === 5 ? trfList(c) : rumList(c)) + html.slice(j);
+  } else if (view.tab === 7) {
+    const i = html.indexOf('<main class="pad">'), j = html.lastIndexOf('</main>');
+    html = html.slice(0, i) + '<main class="pad">' + statsTab(c) + html.slice(j);
   } else if (view.tab === 3) {
     const i = html.indexOf('<main class="pad">'), j = html.lastIndexOf('</main>');
     html = html.slice(0, i) + '<main class="pad">' + newsList(c) + html.slice(j);
@@ -916,6 +931,48 @@ function clubPage() {
     html = html.slice(0, i) + '<main class="pad">' + nextCard(c) + html.slice(j);
   }
   return html;
+}
+
+/* ============ خانة الإحصائيات: من football-data (الترتيب + الهدافين) ومن تفاصيل المباريات (ESPN) ============ */
+function statsTab(c) {
+  if (dataWait()) return loadingCard();
+  if (!tok() || !FDJ) return tokenCard();
+  const code = LGCODE[c.lg], id = FD[c.id];
+  if (!code || !id) return `<article class="panel rcard"><b>${RT('الإحصائيات غير متوفرة لهذا النادي', 'Stats aren’t available for this club')}</b><p>${RT('الإحصائيات متوفرة لأندية الدوريات الأوروبية الكبرى من مصادر مفتوحة موثوقة، وهذا النادي يحتاج إلى مصدر آخر.', 'Stats cover clubs in the major European leagues from trusted open sources. This club needs another source.')}</p></article>`;
+  const cp = (FDJ.comps || {})[code] || {}, stt = (cp.standings || []).find(x => x.type === 'TOTAL') || (cp.standings || [])[0];
+  const row = stt && stt.table.find(x => x.team && x.team.id === id);
+  const box = (lab, v, k) => `<div${k ? ` class="${k}"` : ''}><b dir="ltr">${v}</b><small>${lab}</small></div>`;
+  const lg = esc(COMP[code] ? COMP[code][ar() ? 0 : 1] : code);
+  let out = '';
+  if (row) {
+    const P = row.playedGames || 0, r1 = n => P ? (n / P).toFixed(1) : '0', gd = row.goalDifference > 0 ? '+' + row.goalDifference : row.goalDifference;
+    out += `<section class="panel"><div class="sxh"><b>${RT('الدوري', 'League')}</b><small>${lg}</small></div>
+      <div class="sxg c4">${box(RT('الترتيب', 'Position'), row.position)}${box(RT('النقاط', 'Points'), row.points)}${box(RT('لعب', 'Played'), P)}${box(RT('الفارق', 'Goal diff'), gd)}</div>
+      <div class="sxg" style="margin-top:6px">${box(RT('فوز', 'Won'), row.won, 'W')}${box(RT('تعادل', 'Drawn'), row.draw)}${box(RT('خسارة', 'Lost'), row.lost, 'L')}</div>
+      ${P ? `<div class="wdl"><i class="W" style="flex:${row.won}"></i><i class="D" style="flex:${row.draw}"></i><i class="L" style="flex:${row.lost}"></i></div>` : ''}</section>
+    <section class="panel"><div class="sxh"><b>${RT('الأهداف والمعدلات', 'Goals & averages')}</b><small>${RT('في الدوري', 'in the league')}</small></div>
+      <div class="sxg">${box(RT('سجّل', 'Scored'), row.goalsFor)}${box(RT('استقبل', 'Conceded'), row.goalsAgainst)}${box(RT('نسبة الفوز', 'Win rate'), (P ? Math.round(row.won / P * 100) : 0) + '%')}</div>
+      <div class="sxg" style="margin-top:6px">${box(RT('أهداف/مباراة', 'Goals / game'), r1(row.goalsFor))}${box(RT('استقبال/مباراة', 'Conceded / game'), r1(row.goalsAgainst))}${box(RT('نقاط/مباراة', 'Points / game'), P ? (row.points / P).toFixed(2) : '0')}</div></section>`;
+  }
+  /* الهدافون */
+  const sc = (cp.scorers || []).filter(x => x.t === id).sort((a, b) => b.g - a.g || b.a - a.a).slice(0, 8);
+  const pn = x => ar() ? (x.pa || translit(x.p)) : x.p;
+  out += `<section class="panel"><div class="sxh"><b>${RT('هدّافو النادي', 'Top scorers')}</b><small>${lg}</small></div>` + (sc.length
+    ? `<div class="scl"><div class="scr"><span>#</span><span>${RT('اللاعب', 'Player')}</span><span>${RT('أهداف', 'Goals')}</span><span>${RT('صناعة', 'Assists')}</span></div>${sc.map((x, i) => `<div class="scr"><span>${i + 1}</span><span class="nm">${esc(pn(x))}${x.pk ? `<small>(${x.pk} ${RT('ركلة جزاء', x.pk > 1 ? 'pens' : 'pen')})</small>` : ''}</span><span><b>${x.g}</b></span><span>${x.a || 0}</span></div>`).join('')}</div>`
+    : `<p class="hint" style="margin:0">${RT('تصل قائمة الهدافين مع التحديث القادم.', 'Top scorers arrive with the next update.')}</p>`) + `</section>`;
+  /* آخر المباريات (كل البطولات) */
+  const fin = FDJ_ALL.filter(m => (m.homeTeam.id === id || m.awayTeam.id === id) && isDone(m) && m.score && m.score.fullTime && m.score.fullTime.home != null).sort((a, b) => new Date(b.utcDate) - new Date(a.utcDate)).slice(0, 5);
+  if (fin.length) {
+    let gf = 0, ga = 0, cs = 0, y = 0, r = 0, w = 0, ev = 0;
+    fin.forEach(m => { const h = m.homeTeam.id === id, f = h ? m.score.fullTime.home : m.score.fullTime.away, a = h ? m.score.fullTime.away : m.score.fullTime.home; gf += f; ga += a; if (!a) cs++; if (f > a) w++;
+      if (m.ev) { ev++; m.ev.forEach(e => { if ((e.s === 'h') === h) { if (e.k === 'y') y++; if (e.k === 'r') r++; } }); } });
+    out += `<section class="panel"><div class="sxh"><b>${RT('آخر ', 'Last ') + fin.length + RT(' مباريات', ' matches')}</b><small>${RT('كل البطولات', 'All competitions')}</small></div>
+      <div class="sxg">${box(RT('فوز', 'Wins'), w, 'W')}${box(RT('سجّل', 'Scored'), gf)}${box(RT('استقبل', 'Conceded'), ga)}</div>
+      <div class="sxg" style="margin-top:6px">${box(RT('شباك نظيفة', 'Clean sheets'), cs)}${ev ? box(RT('بطاقة صفراء', 'Yellow cards'), y) + box(RT('بطاقة حمراء', 'Red cards'), r) : box(RT('أهداف/مباراة', 'Goals / game'), (gf / fin.length).toFixed(1)) + box(RT('استقبال/مباراة', 'Conceded / game'), (ga / fin.length).toFixed(1))}</div>
+      ${ev && ev < fin.length ? `<p class="hint" style="margin:8px 0 0">${RT('البطاقات من ', 'Cards from ') + ev + RT(' مباريات تتوفر تفاصيلها', ' matches with details')}</p>` : ''}</section>`;
+  }
+  if (!out) return `<article class="panel rcard"><b>${RT('لا توجد إحصائيات بعد', 'No stats yet')}</b></article>`;
+  return `<div class="sxp">${out}</div><p class="src">${RT('من مصادر بيانات مفتوحة موثوقة — تُحدَّث تلقائيًا', 'Sources: football-data.org & ESPN — updated automatically')}</p>`;
 }
 /* ============ صفحة المباريات ============ */
 /* أول عناصر من القائمة + «عرض الكل» (أقل تمرير) */
@@ -1628,7 +1685,7 @@ function matchCard(c, m, past) {
   <div class="vs"><div class="t">${crest(H)}${esc(nm(H))}</div><div class="mid">${past ? `<span class="score" dir="ltr">${ar() ? as + ' - ' + hs : hs + ' - ' + as}</span>` : `<span dir="ltr">${fTime(m.date)}</span>`}<small>${fDay(m.date)}</small></div><div class="t">${crest(A)}${esc(nm(A))}</div></div></article>`;
 }
 function clubPageOld() {
-  const c = BY[view.club], fav = S.fav.includes(c.id), ORD = [0, 3, 1, 2, 5, 4, 6], LAB = [['الرئيسية', 'Home'], ['المباريات', 'Fixtures'], ['النتائج', 'Results'], ['الأخبار', 'News'], ['الإشاعات', 'Rumours'], ['الانتقالات', 'Transfers'], ['الحسابات الرسمية', 'Official accounts']];
+  const c = BY[view.club], fav = S.fav.includes(c.id), ORD = [0, 3, 1, 2, 7, 5, 4, 6], LAB = [['الرئيسية', 'Home'], ['المباريات', 'Fixtures'], ['النتائج', 'Results'], ['الأخبار', 'News'], ['الإشاعات', 'Rumours'], ['الانتقالات', 'Transfers'], ['الحسابات الرسمية', 'Official accounts'], ['الإحصائيات', 'Stats']];
   const top = `<div class="htop"><button class="ib" data-a="back" aria-label="${t('back')}">${I.back}</button><span style="display:flex;gap:6px"><button class="ib" data-gs="open" aria-label="${RT('بحث', 'Search')}">${I.search}</button><button class="ib" data-pin="${c.id}" aria-label="${t('pinIt')}" style="color:${S.pin === c.id ? 'var(--gold)' : ''}">${I.pin}</button><button class="ib" data-fav="${c.id}" aria-label="${t('favs')}" style="color:${fav ? 'var(--gold)' : ''}">${fav ? I.star : I.starO}</button></span></div>`;
   const hero = `<section class="hero">${crest(c)}<h1>${esc(nm(c))}</h1><p>${esc((LEAGUES[c.lg] || [ar() ? c.cAr : c.cEn, ar() ? c.cAr : c.cEn])[ar() ? 0 : 1])}</p>${S.pin === c.id ? `<span class="pin" aria-pressed="true">${I.pin}${t('pinned')}</span>` : ''}</section>`;
   const tb = `<nav class="ctabs" role="tablist">${ORD.map(i => `<button role="tab" data-tab="${i}" aria-selected="${view.tab === i}">${LAB[i][ar() ? 0 : 1]}</button>`).join('')}</nav>`;
