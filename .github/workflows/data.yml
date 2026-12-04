@@ -95,6 +95,14 @@ jobs:
                       try: e['standings'] = jget('https://api.football-data.org/v4/competitions/%s/standings' % c, {'X-Auth-Token': TOK}).get('standings', [])
                       except Exception as x: print(c, 'standings', x)
                       time.sleep(6.5)
+                      if time.time() * 1000 - (e.get('scAt') or 0) > 6 * 3600 * 1000:  # الهدافون كل ٦ ساعات
+                          try:
+                              r = jget('https://api.football-data.org/v4/competitions/%s/scorers?limit=100' % c, {'X-Auth-Token': TOK})
+                              e['scorers'] = [{'t': (x.get('team') or {}).get('id'), 'p': (x.get('player') or {}).get('name') or '', 'pa': ar_name((x.get('player') or {}).get('name') or ''),
+                                               'g': x.get('goals') or 0, 'a': x.get('assists') or 0, 'pk': x.get('penalties') or 0, 'n': x.get('playedMatches') or 0} for x in r.get('scorers', [])]
+                              e['scAt'] = int(time.time() * 1000)
+                          except Exception as x: print(c, 'scorers', x)
+                          time.sleep(6.5)
                   comps[c] = e
               return comps
 
