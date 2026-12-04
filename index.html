@@ -545,6 +545,11 @@ html[data-club] .list>.panel>.rowlink{border-color:var(--kedge)}
 .sxg>div{border-radius:12px;padding:7px 4px;text-align:center;background:color-mix(in srgb,currentColor 6%,transparent)}
 .sxg b{display:block;font:800 19px Inter,sans-serif;line-height:1.3}.sxg small{display:block;color:var(--mute);font-size:11px}
 .sxg .W b{color:#16a34a}.sxg .L b{color:#dc2626}
+.trp .sxh b{display:flex;align-items:center;gap:6px}
+.trt{font:800 12px Inter,sans-serif;padding:2px 8px;border-radius:99px;background:var(--acc,#2e9a17);color:#fff}
+.sxg .z{opacity:.45}
+.trp{grid-column:1/-1}
+@media (min-width:700px){.trp .sxg{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .wdl{display:flex;height:9px;border-radius:6px;overflow:hidden;margin:10px 0 2px;gap:2px}.wdl i{display:block}.wdl .W{background:#16a34a}.wdl .D{background:#8c8f8c}.wdl .L{background:#dc2626}
 .scl{display:grid;gap:0}.scr{display:grid;grid-template-columns:22px minmax(0,1fr) 44px 44px;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--edge);font-size:14px}
 .scr:first-child{border-top:0;padding-top:0;color:var(--mute);font-size:11.5px}.scr>span:nth-child(n+3){text-align:center}.scr>span:first-child{color:var(--mute);font-size:12px;text-align:center}
@@ -933,8 +938,36 @@ function clubPage() {
   return html;
 }
 
+/* ============ سجل البطولات (محدّث حتى ديسمبر 2026) — [دوري، كأس، دوري أبطال، سوبر محلي، سوبر أوروبي، كأس العالم للأندية] ============ */
+const TROPHIES = {
+  rma: [36, 20, 15, 13, 6, 5], fcb: [29, 32, 5, 16, 5, 3], atm: [11, 10, 0, 2, 3, 0], sev: [1, 5, 0, 1, 1, 0], vil: [0, 0, 0, 0, 0, 0], rso: [2, 4, 0, 1, 0, 0], ath: [8, 24, 0, 3, 0, 0],
+  ars: [14, 14, 0, 18, 0, 0], liv: [20, 8, 6, 16, 4, 1], mun: [20, 13, 3, 21, 1, 1], mci: [10, 8, 1, 7, 1, 1], che: [6, 8, 2, 4, 2, 2], tot: [2, 8, 0, 7, 0, 0], new: [4, 6, 0, 1, 0, 0], avl: [7, 7, 1, 1, 1, 0],
+  juv: [36, 15, 2, 9, 2, 0], acm: [19, 5, 7, 8, 5, 1], int: [21, 10, 3, 8, 0, 1], nap: [4, 6, 0, 3, 0, 0], rom: [3, 9, 0, 2, 0, 0], ata: [0, 1, 0, 0, 0, 0],
+  bay: [35, 21, 6, 12, 2, 2], bvb: [8, 5, 1, 6, 0, 0], b04: [1, 2, 0, 1, 0, 0], rbl: [0, 2, 0, 1, 0, 0],
+  psg: [14, 16, 2, 14, 2, 0], om: [9, 10, 1, 3, 0, 0], mon: [8, 5, 0, 4, 0, 0],
+  aja: [36, 20, 4, 9, 2, 0], ben: [38, 26, 2, 10, 0, 0], por: [31, 20, 2, 25, 1, 0], gal: [26, 19, 0, 17, 1, 0],
+  kwt: [21, 17, 0, 8, null, 0], qad: [17, 17, 0, 7, null, 0]
+};
+function trophyCard(c) {
+  const t = TROPHIES[c.id]; if (!t) return '';
+  const asia = ['kpl', 'spl'].includes(c.lg);
+  const L = [[RT('الدوري', 'League'), 0], [RT('الكأس', 'Cup'), 1], [asia ? RT('أبطال آسيا', 'AFC Champions League') : RT('دوري الأبطال', 'Champions League'), 2], [RT('السوبر', 'Super Cup'), 3], [RT('السوبر الأوروبي', 'UEFA Super Cup'), 4], [RT('كأس العالم للأندية', 'Club World Cup'), 5]].filter(x => t[x[1]] != null);
+  const tot = L.reduce((a, x) => a + t[x[1]], 0);
+  return `<section class="panel trp"><div class="sxh"><b>🏆 ${RT('البطولات', 'Trophies')} <span class="trt" dir="ltr">${tot}</span></b><small>${RT('حتى ديسمبر 2026', 'As of Dec 2026')}</small></div>
+    <div class="sxg">${L.map(x => `<div${t[x[1]] ? '' : ' class="z"'}><b dir="ltr">${t[x[1]]}</b><small>${x[0]}</small></div>`).join('')}</div></section>`;
+}
 /* ============ خانة الإحصائيات: من football-data (الترتيب + الهدافين) ومن تفاصيل المباريات (ESPN) ============ */
 function statsTab(c) {
+  if (!TROPHIES[c.id]) return statsMain(c);
+  const tro = view.stab === 'tro';
+  return `<div class="seg sxs"><button data-stab="st" aria-pressed="${!tro}">${RT('الإحصائيات', 'Stats')}</button><button data-stab="tro" aria-pressed="${tro}">${RT('بطولات', 'Trophies')}</button></div>` + (tro ? `<div class="sxp">${trophyCard(c)}</div>` : statsMain(c));
+}
+function xgRow(c) {
+  loadXG(); const x = XG && XG.t && XG.t[c.id]; if (!x || !x.n) return '';
+  const b = (lab, v) => `<div><b dir="ltr">${v}</b><small>${lab}</small></div>`;
+  return `<div class="sxg" style="margin-top:6px">${b(RT('أهداف متوقعة', 'Expected goals (xG)'), x.xg.toFixed(1))}${b(RT('متوقعة ضده', 'xG against'), x.xga.toFixed(1))}${b(RT('متوقعة/مباراة', 'xG / game'), (x.xg / x.n).toFixed(2))}</div>`;
+}
+function statsMain(c) {
   if (dataWait()) return loadingCard();
   if (!tok() || !FDJ) return tokenCard();
   const code = LGCODE[c.lg], id = FD[c.id];
@@ -952,7 +985,7 @@ function statsTab(c) {
       ${P ? `<div class="wdl"><i class="W" style="flex:${row.won}"></i><i class="D" style="flex:${row.draw}"></i><i class="L" style="flex:${row.lost}"></i></div>` : ''}</section>
     <section class="panel"><div class="sxh"><b>${RT('الأهداف والمعدلات', 'Goals & averages')}</b><small>${RT('في الدوري', 'in the league')}</small></div>
       <div class="sxg">${box(RT('سجّل', 'Scored'), row.goalsFor)}${box(RT('استقبل', 'Conceded'), row.goalsAgainst)}${box(RT('نسبة الفوز', 'Win rate'), (P ? Math.round(row.won / P * 100) : 0) + '%')}</div>
-      <div class="sxg" style="margin-top:6px">${box(RT('أهداف/مباراة', 'Goals / game'), r1(row.goalsFor))}${box(RT('استقبال/مباراة', 'Conceded / game'), r1(row.goalsAgainst))}${box(RT('نقاط/مباراة', 'Points / game'), P ? (row.points / P).toFixed(2) : '0')}</div></section>`;
+      <div class="sxg" style="margin-top:6px">${box(RT('أهداف/مباراة', 'Goals / game'), r1(row.goalsFor))}${box(RT('استقبال/مباراة', 'Conceded / game'), r1(row.goalsAgainst))}${box(RT('نقاط/مباراة', 'Points / game'), P ? (row.points / P).toFixed(2) : '0')}</div>${xgRow(c)}</section>`;
   }
   /* الهدافون */
   const sc = (cp.scorers || []).filter(x => x.t === id).sort((a, b) => b.g - a.g || b.a - a.a).slice(0, 8);
@@ -972,7 +1005,7 @@ function statsTab(c) {
       ${ev && ev < fin.length ? `<p class="hint" style="margin:8px 0 0">${RT('البطاقات من ', 'Cards from ') + ev + RT(' مباريات تتوفر تفاصيلها', ' matches with details')}</p>` : ''}</section>`;
   }
   if (!out) return `<article class="panel rcard"><b>${RT('لا توجد إحصائيات بعد', 'No stats yet')}</b></article>`;
-  return `<div class="sxp">${out}</div><p class="src">${RT('من مصادر بيانات مفتوحة موثوقة — تُحدَّث تلقائيًا', 'Sources: football-data.org & ESPN — updated automatically')}</p>`;
+    return `<div class="sxp">${out}</div>`;
 }
 /* ============ صفحة المباريات ============ */
 /* أول عناصر من القائمة + «عرض الكل» (أقل تمرير) */
@@ -1257,6 +1290,15 @@ document.addEventListener('click', e => {
 setInterval(() => { if (MSHEET) drawMatch(); }, 60000);
 
 
+/* ============ الأهداف المتوقعة xG — data/xg.json (من Understat، يحدّثه GitHub كل ساعة) ============ */
+let XG = null, XGT = 0;
+function loadXG() {
+  if (Date.now() - XGT < 600000) return; XGT = Date.now();
+  fetch('data/xg.json?v=' + Math.floor(Date.now() / 600000), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return; const ch = !XG || XG.at !== j.at; XG = j;
+    if (ch && typeof view !== 'undefined' && view.name === 'club' && view.tab === 7) softRender();
+  }).catch(() => { });
+}
 /* ============ v17: أخبار حقيقية — عناوين من Google News بالعربي (يجمعها GitHub كل ساعة) ============ */
 let NEWS = null;
 function loadNews() {
@@ -2024,6 +2066,7 @@ app.addEventListener('click', e => {
   if (d.nav) { if (d.nav === 'home') { stack.length = 0; view.seg = 'clubs'; view.lg = null; show('home', null, false); } else if (d.nav === 'favs') { view.seg = 'favs'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'leagues') { view.seg = 'leagues'; view.lg = null; show('home', null, view.name !== 'home'); } else if (d.nav === 'matches') show('matches'); else if (d.nav === 'preds') show('preds'); else if (d.nav === 'press') { view.out = null; show('press'); } else show('settings'); return; }
   if (d.seg) { view.seg = d.seg; view.lg = null; render(); return; }
   if (d.lg !== undefined) { view.lg = d.lg || null; if (!d.lg) view.seg = 'leagues'; render(); return; }
+  if (d.stab) { view.stab = d.stab; render(); return; }
   if (d.tab) { view.tab = +d.tab; render(); const tb = document.querySelector('.ctabs'); if (tb) { tb.querySelector('[aria-selected=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); } return; }
   if (d.fav || d.favt) { const id = d.fav || d.favt; S.fav = S.fav.includes(id) ? S.fav.filter(x => x !== id) : S.fav.concat(id); save(); render(); return; }
   if (d.pin) { S.pin = S.pin === d.pin ? null : d.pin; save(); render(); toast(S.pin ? t('pinT') : t('unpinT')); return; }
